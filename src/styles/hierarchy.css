@@ -1,0 +1,125 @@
+.room-side {
+  display: flex;
+  flex-direction: column;
+}
+.asset-library {
+  min-height: 220px;
+  max-height: 42vh;
+  overflow: auto;
+}
+.scene-tree {
+  border-top: 1px solid #ffffff20;
+  padding-top: 15px;
+  min-height: 210px;
+  overflow: hidden;
+}
+.scene-tree > .ant-input {
+  margin-bottom: 10px;
+}
+.tree-scroll {
+  max-height: 38vh;
+  overflow: auto;
+}
+.tree-room,
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 31px;
+  border-radius: 5px;
+  padding-right: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tree-room {
+  background: #41394e;
+  margin: 4px 0;
+}
+.tree-room.current,
+.tree-node.selected {
+  background: #645279;
+  color: #fff;
+}
+.tree-room button,
+.tree-toggle,
+.tree-actions button {
+  background: none;
+  border: 0;
+  color: #d1bfdf;
+  cursor: pointer;
+}
+.tree-room small {
+  margin-left: auto;
+  margin-right: 6px;
+}
+.tree-node.drop-target {
+  outline: 2px dashed #c4a46c;
+  background: #665448;
+}
+.tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.tree-glyph {
+  color: #c4a46c;
+}
+.tree-actions {
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+  gap: 1px;
+}
+.tree-node:hover .tree-actions,
+.tree-node.selected .tree-actions {
+  visibility: visible;
+  pointer-events: auto;
+}
+.tree-node .ant-tag {
+  margin: 0;
+  font-size: 10px;
+}
+.tree-node .ant-input {
+  min-width: 65px;
+  width: 100px;
+}
+.tree-room strong {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-slot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  color: #b8a5ca;
+  font-size: 11px;
+  border-radius: 4px;
+  cursor: copy;
+}
+.tree-slot:hover {
+  background: #4d4059;
+}
+.tree-slot small {
+  margin-left: auto;
+  margin-right: 8px;
+  color: #a89ab3;
+}
+.tree-room button {
+  width: 22px;
+}
+.recent-assets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 5px 0 9px;
+}
+.recent-assets small {
+  width: 100%;
+  color: #aaa0b4;
+}
+.recent-assets .ant-btn {
+  font-size: 11px;
+}

@@ -1,0 +1,56 @@
+.container-manager {
+  border: 1px solid #77658e;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 18px 0;
+  background: #292532;
+}
+.container-manager h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.container-manager > .ant-select {
+  width: 100%;
+  margin: 5px 0 9px;
+}
+.slot-card {
+  background: #332d3d;
+  border: 1px solid #ffffff1d;
+  border-radius: 7px;
+  padding: 10px;
+  margin: 10px 0;
+}
+.slot-card .panel-head {
+  font-size: 12px;
+}
+.slot-properties {
+  display: grid;
+  grid-template-columns: 1fr 70px;
+  gap: 7px;
+}
+.slot-properties label {
+  font-size: 11px;
+  margin: 3px 0;
+}
+.slot-properties .ant-input-number,
+.slot-properties .ant-select {
+  width: 100%;
+}
+.contained-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid #ffffff18;
+  padding: 6px 0;
+}
+.contained-item button:first-child {
+  flex: 1;
+  background: none;
+  border: none;
+  color: #d5c2ed;
+  text-align: left;
+  cursor: pointer;
+}
+.slot-wide {
+  grid-column: 1/-1;
+}

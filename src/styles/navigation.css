@@ -1,0 +1,9 @@
+.sidebar a.active:not(.brand) {
+  background: #9578c925;
+  border-left: 2px solid #b798ec;
+  padding-left: 12px;
+  color: #ead9ff;
+}
+.sidebar a:not(.active):has(+ .future) {
+  background: transparent;
+}
