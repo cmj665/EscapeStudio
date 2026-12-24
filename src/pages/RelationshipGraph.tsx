@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {Link,useNavigate,useParams} from 'react-router-dom';
+import {Link,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {App,Button,Checkbox,Input,InputNumber,Select,Tag} from 'antd';
 import {ReactFlow,Background,Controls,MiniMap,Handle,Position,MarkerType,type Node,type Edge,type Connection,type ReactFlowInstance} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -23,7 +23,8 @@ function layout(nodes:FlowNode[]):FlowNode[]{const columns:Record<string,number>
 
 export function RelationshipGraph({project,commit,onOpenPuzzle}:{project:Project;commit:Commit;onOpenPuzzle:(id:string)=>void}){
  const {id=''}=useParams(),navigate=useNavigate(),{message}=App.useApp();
- const [selectedNodeId,setSelectedNodeId]=useState<string>(),[selectedEdgeId,setSelectedEdgeId]=useState<string>(),[newKind,setNewKind]=useState<RelationKind>('hint');
+ const [params]=useSearchParams();
+ const [selectedNodeId,setSelectedNodeId]=useState<string|undefined>(params.get("node")??undefined),[selectedEdgeId,setSelectedEdgeId]=useState<string>(),[newKind,setNewKind]=useState<RelationKind>('hint');
  const [visibleKinds,setVisibleKinds]=useState<string[]>(['hint','prerequisite','trigger']),[instance,setInstance]=useState<ReactFlowInstance>();
  useEffect(()=>{if(!instance)return;const frame=requestAnimationFrame(()=>{void instance.fitView({padding:0.15,duration:250})});return()=>cancelAnimationFrame(frame)},[instance,visibleKinds]);
  const issues=useMemo(()=>logicIssues(project),[project]),node=project.nodes.find(n=>n.id===selectedNodeId),edge=project.edges.find(e=>e.id===selectedEdgeId);
@@ -51,5 +52,3 @@ export function RelationshipGraph({project,commit,onOpenPuzzle}:{project:Project
   </aside>
  </div>;
 }
-
-

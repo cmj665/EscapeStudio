@@ -1,0 +1,39 @@
+.delivery {
+  padding: 24px;
+  max-width: 1150px;
+  margin: auto;
+}
+.delivery .panel {
+  margin: 16px 0;
+  padding: 20px;
+}
+.delivery-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.delivery-form label {
+  display: grid;
+  gap: 6px;
+}
+.delivery-form select,
+.delivery select {
+  background: #302c3b;
+  color: #e8e1f0;
+  border: 1px solid #665875;
+  border-radius: 6px;
+  padding: 8px;
+}
+.delivery-check {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #665875;
+  border-radius: 8px;
+  padding: 12px;
+}
+.delivery-cover {
+  max-width: 240px;
+  max-height: 140px;
+  object-fit: contain;
+  border-radius: 6px;
+}

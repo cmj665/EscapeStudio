@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import {
   App,
   Button,
@@ -13,10 +13,14 @@ import {
 } from "antd";
 import type { Project, Settings } from "../domain/types";
 import { validateSettings } from "../domain/projects";
+import { useEffect } from "react";
+import { useLearning } from "../store/useLearning";
 import { useWorkspace } from "../store/useWorkspace";
 const themes = ["悬疑", "恐怖", "科幻", "奇幻", "历史", "自定义"];
 export function SettingsPage() {
   const { id } = useParams();
+  const [params]=useSearchParams();
+  useEffect(()=>{const field=params.get("field");if(field){const target=document.getElementById(field)??document.querySelector("[data-field="+CSS.escape(field)+"]");target?.scrollIntoView({block:"center"});if(target instanceof HTMLElement)target.focus();}},[params]);
   const store = useWorkspace();
   const p = store.projects.find((x) => x.id === id)!;
   const s = p.settings;
@@ -59,6 +63,7 @@ export function SettingsPage() {
     }
     if (await store.flush()) {
       message.success("基本设置已保存");
+      useLearning.getState().recordWalkthrough(p.id, "settings-saved");
       nav(`/projects/${id}/overview`);
     }
   };
@@ -91,7 +96,7 @@ export function SettingsPage() {
                 onChange={(e) => patch({ name: e.target.value })}
               />
             </Field>
-            <Field label="主题类型 *">
+            <Field name="theme" label="主题类型 *">
               <div className="theme-grid">
                 {themes.map((t, i) => (
                   <button
@@ -99,7 +104,10 @@ export function SettingsPage() {
                     className={`theme-option ${s.theme === t ? "selected" : ""}`}
                     aria-pressed={s.theme === t}
                     key={t}
-                    onClick={() => field("theme", t)}
+                    onClick={() => {
+                      field("theme", t);
+                      useLearning.getState().recordWalkthrough(p.id, "theme", t);
+                    }}
                   >
                     <span>{["⌕", "♟", "◎", "✧", "♜", "✎"][i]}</span>
                     {t}
@@ -129,7 +137,7 @@ export function SettingsPage() {
                 placeholder="一句话介绍你的密室"
               />
             </Field>
-            <Field label="故事背景">
+            <Field name="background" label="故事背景">
               <Input.TextArea
                 aria-label="故事背景"
                 rows={4}
@@ -191,7 +199,7 @@ export function SettingsPage() {
               {number("minPlayers", "最少人数 *")}
               {number("maxPlayers", "最多人数 *")}
             </div>
-            <Field label={`预计时长 · ${s.duration} 分钟`}>
+            <Field name="duration" label={`预计时长 · ${s.duration} 分钟`}>
               <Slider
                 aria-label="预计时长"
                 min={15}
@@ -201,7 +209,7 @@ export function SettingsPage() {
                 onChange={(v) => field("duration", v)}
               />
             </Field>
-            <Field label="解谜难度">
+            <Field name="difficulty" label="解谜难度">
               <Segmented
                 options={["新手", "普通", "困难", "专家"]}
                 value={s.difficulty}
@@ -348,7 +356,7 @@ export function SettingsPage() {
           </p>
         </aside>
       </div>
-      <div className="form-footer">
+      <div className="form-footer" data-tour-fixed-bottom>
         <span className="muted">{store.status}</span>
         <Button
           onClick={async () => {
@@ -357,7 +365,7 @@ export function SettingsPage() {
         >
           保存草稿
         </Button>
-        <Button type="primary" onClick={finish}>
+        <Button data-tour-id="settings-save" type="primary" onClick={finish}>
           完成设置，查看概览 →
         </Button>
       </div>
@@ -376,7 +384,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="field">
+    <div className="field" data-field={name} data-tour-id={name ? "settings-" + name : undefined}>
       <label htmlFor={name}>{label}</label>
       {children}
       {error && (

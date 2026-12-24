@@ -1,6 +1,6 @@
 import {usesCover,panelRoomPose,panelLocalPose,hiddenDoorIssues} from '../domain/hiddenDoor';
 import { Component,lazy,Suspense,useEffect, useRef, useState,type ReactNode } from "react";
-import { useParams, useSearchParams, Link } from "react-router-dom";
+import { useLocation, useParams, useSearchParams, Link } from "react-router-dom";
 import {
   App,
   Button,
@@ -15,6 +15,8 @@ import {
 } from "antd";
 import { Stage, Layer, Rect, Text, Line, Circle, Group } from "react-konva";
 import type Konva from "konva";
+import { readRoomDraft, roomDraftValidity } from "../domain/walkthrough";
+import { useLearning } from "../store/useLearning";
 import { useWorkspace } from "../store/useWorkspace";
 import { editableTarget, useHistory } from "../store/useHistory";
 import {
@@ -39,6 +41,7 @@ import { mapIssues, overlapRoom, origin } from "../domain/map";
 import { setRelation, type PropRelation } from "../domain/relations";
 import { SceneHierarchy } from "./SceneHierarchy";
 import { PropMechanismEditor } from "./PropMechanismEditor";
+import { useRoomColumns } from "./RoomColumns";
 import type {DropHit} from '../features/scene3d/Scene3D';
 import {transformError,worldToRoom,isOpening,snapOpening,openingError} from '../features/scene3d/sceneMath';
 import {initialRun} from '../domain/puzzleEngine';
@@ -75,15 +78,16 @@ const colors: Record<string, string> = {
 };
 export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
   const [locationParams]=useSearchParams();
+  const locationKey = useLocation().key;
   const { id = "" } = useParams(),
     p = useWorkspace((s) => s.projects.find((x) => x.id === id))!,
     history = useHistory(),
     { message } = App.useApp();
   const [initial3D]=useState(()=>initialView==='3d'&&canRender3D());
   const [roomId, setRoomId] = useState<string|undefined>(locationParams.get('room')??undefined),
-    [view, setView] = useState<"map" | "room">(initialView==='3d'?'room':'map'),
+    [view, setView] = useState<"map" | "room">(initialView==='3d' ? 'room' : 'map'),
     [spaceView,setSpaceView]=useState<'2d'|'3d'>(initial3D?'3d':'2d'),
-    [focus3D,setFocus3D]=useState<string>(),
+    [focus3D,setFocus3D]=useState<string|undefined>(locationParams.get("prop")?locationParams.get("prop")+":check":undefined),
     [threePreview,setThreePreview]=useState<{id:string;transform:Prop['transform']}>(),
     [motionDraft,setMotionDraft]=useState<{id:string;transform:Prop['transform']}>(),
     [motionPlaying,setMotionPlaying]=useState(false),
@@ -127,7 +131,40 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
       () => initialView==='2d' && localStorage.getItem("escape-rooms-help") !== "dismissed",
     );
   const stage = useRef<Konva.Stage>(null);
+  const columns = useRoomColumns(view === "room");
   const motionFrame=useRef<number|undefined>(undefined);
+  const guided = useLearning(s => s.activeWalkthrough === id && s.walkthroughs[id]?.status === "active" ? s.walkthroughs[id].step : undefined);
+  const [roomDraft, setRoomDraft] = useState<Room | undefined>(() => {
+    if (!guided || !["room-name", "room-size", "room-create", "annex", "annex-confirm"].includes(guided)) return;
+    return readRoomDraft(useLearning.getState().walkthroughs[id]?.evidence["room-draft"]);
+  });
+  const suggestedAsset = guided?.startsWith("asset-") ? guided.slice(6)
+    : guided === "key-place" || guided === "key-confirm" ? "key" : undefined;
+  useEffect(() => {
+    if (!suggestedAsset) return;
+    const name = assets.find(asset => asset.id === suggestedAsset)?.name;
+    if (!name) return;
+    setCategory("全部");
+    setSearch(name);
+    return () => setSearch(previous => previous === name ? "" : previous);
+  }, [suggestedAsset]);
+  const { name: validName, size: validSize } = roomDraftValidity(roomDraft);
+  const record = (key: string, value?: string) => useLearning.getState().recordWalkthrough(id, key, value);
+  const editRoomDraft = (draft?: Room) => {
+    setRoomDraft(draft);
+    record("room-draft", draft ? JSON.stringify(draft) : "");
+  };
+  const routeRoom = locationParams.get("room"), routeProp = locationParams.get("prop");
+  useEffect(() => {
+    if (!guided) return;
+    if (routeRoom) {
+      setRoomId(routeRoom);
+      setView("room");
+      if (routeProp) setPropId(routeProp);
+    } else if (guided === "annex" || guided === "room-template") {
+      setView("map");
+    }
+  }, [routeRoom, routeProp, guided, locationKey]);
   const resetPreviewTarget=useRef<string|undefined>(undefined);
   const previewControl=useRef<{progress:number;direction:number;subjectId:string;panel:boolean;duration:number;last:number;playing:boolean}|undefined>(undefined);
   useEffect(()=>()=>{if(motionFrame.current!==undefined)cancelAnimationFrame(motionFrame.current)},[]);
@@ -140,7 +177,9 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
     effectiveDraft=motionDraft&&!motionPreviewing?(()=>{const subject=p.props.find(item=>item.id===motionDraft.id);if(!subject)return undefined;const pose=subject.reveal&&!usesCover(subject)?panelRoomPose(p,subject,panelEditingA?0:1):targetPose(subject)??initialPose(subject);return{id:subject.id,transform:{...subject.transform,position:pose.position,yaw:pose.yaw}}})():motionDraft,
     displayedTransform=prop&&threePreview?.id===prop.id?threePreview.transform:prop&&effectiveDraft?.id===prop.id?effectiveDraft.transform:prop?.transform,
     motionSceneProject=effectiveDraft?{...p,props:p.props.map(item=>item.id===effectiveDraft.id&&!item.reveal?{...item,transform:effectiveDraft.transform}:item)}:p,
-    scale = PIX * zoom;
+    scale = (room && columns.canvasWidth
+      ? Math.min(PIX, Math.max(1, columns.canvasWidth - 102) / room.width)
+      : PIX) * zoom;
   const commit = (change: (project: Project) => Project) =>
     history.commit(id, change);
   const flash = (s: string) => {
@@ -174,13 +213,25 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
     return () => window.removeEventListener("keydown", f);
   });
   const addRoom = (index: number) => {
-    const r = makeRoom(id, index);
+    if (guided && ["room-template", "room-name", "room-size", "room-create", "annex", "annex-confirm"].includes(guided)) {
+      if (!guided.startsWith("annex") && templates[index][3] !== "书房") {
+        message.info("请选择侦探书房模板，或先跳过逐步引导。");
+        return;
+      }
+      editRoomDraft(makeRoom(id, index));
+      record(guided.startsWith("annex") ? "annex-draft" : "study-draft");
+      return;
+    }
+    createRoom(makeRoom(id, index));
+  };
+  const createRoom = (r: Room) => {
     let slot = 0;
     while (slot < 100) {
       r.origin = { x: (slot % 4) * 13, z: Math.floor(slot / 4) * 12 };
       if (!overlapRoom(r, p.rooms)) break;
       slot++;
     }
+    if (overlapRoom(r, p.rooms)) return flash("没有找到足够的空间，请调整房间尺寸。");
     commit((p) => ({
       ...p,
       rooms: [...p.rooms, r],
@@ -189,6 +240,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
     setRoomId(r.id);
     setView(initialView==='3d'?'room':'map');
     setPropId(undefined);
+    editRoomDraft();
     message.success(`已创建${r.name}`);
   };
   const updateRoom = (patch: Partial<Room>) => {
@@ -339,6 +391,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
       ...p,
       props: p.props.map((x) => (x.id === prop.id ? next : x)),
     }));
+    if (patch.transform && JSON.stringify(next.transform) !== JSON.stringify(prop.transform)) record("desk-edited", prop.id);
     setWarning("");
   };
   const updateSlot = (slotId: string, patch: Partial<StorageSlot>) => {
@@ -505,6 +558,8 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
     setPendingPlacement({ parentId: targetId, assetId, instanceId, x, z });
     setPlacementMode(mode);
     setPlacementSlot(slotId ?? (target.storageSlots?.length === 1 ? target.storageSlots[0].id : undefined));
+    if ((assetId === "key" || p.props.some(item => item.id === instanceId && item.assetId === "key")) &&
+        ["drawer", "drawerDesk"].includes(target.assetId)) record("key-placement");
   };
   const confirmPlacement = () => {
     if (!pendingPlacement || !room) return;
@@ -674,17 +729,18 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
       setMotionDraft({id:instanceId,transform});setWarning('目标姿态 B 已保存；初始布局 A 未改变');return undefined;
     }
     commit(project=>({...project,props:project.props.map(x=>x.id===instanceId?candidate:x)}));
+    if (JSON.stringify(candidate.transform) !== JSON.stringify(item.transform)) record('desk-edited', instanceId);
     setWarning('3D 变换已保存，可撤销');return undefined;
   };
   const beginMotionTarget=(initial=false)=>{if(!prop)return;const panel=!!prop.reveal&&!usesCover(prop),target=panel?panelRoomPose(p,prop,initial?0:1):targetPose(prop)??initialPose(prop);exitMotionTarget();setPanelEditingA(initial);setSpaceView('3d');setMotionDraft({id:prop.id,transform:{...prop.transform,position:{...target.position},yaw:target.yaw}});setWarning(initial?'正在编辑隐藏面板 A；初始面板必须完整覆盖固定墙洞':'正在编辑目标姿态 B；拖动或旋转后释放即可保存，初始姿态 A 保持不变')};
   const exitMotionTarget=()=>{if(motionFrame.current!==undefined)cancelAnimationFrame(motionFrame.current);previewControl.current=undefined;setMotionPlaying(false);setMotionPreviewing(false);setMotionProgress(0);setMotionDraft(undefined);setThreePreview(undefined)};
   const previewPose=(subject:Prop,amount:number,panel:boolean)=>{const pose=panel?panelRoomPose(p,subject,amount):interpolatePose(initialPose(subject),targetPose(subject)??initialPose(subject),eased(amount,subject.motion?.easing));setMotionProgress(amount);setMotionDraft({id:subject.id,transform:{...subject.transform,position:pose.position,yaw:pose.yaw}})};
-  const runPreviewFrame=(now:number)=>{const control=previewControl.current;if(!control?.playing)return;const subject=p.props.find(item=>item.id===control.subjectId);if(!subject)return exitMotionTarget();control.progress=Math.max(0,Math.min(1,control.progress+control.direction*(now-control.last)/control.duration));control.last=now;previewPose(subject,control.progress,control.panel);if(control.progress>0&&control.progress<1)motionFrame.current=requestAnimationFrame(runPreviewFrame);else{control.playing=false;setMotionPlaying(false)}};
+  const runPreviewFrame=(now:number)=>{const control=previewControl.current;if(!control?.playing)return;const subject=p.props.find(item=>item.id===control.subjectId);if(!subject)return exitMotionTarget();control.progress=Math.max(0,Math.min(1,control.progress+control.direction*(now-control.last)/control.duration));control.last=now;previewPose(subject,control.progress,control.panel);if(control.progress>0&&control.progress<1)motionFrame.current=requestAnimationFrame(runPreviewFrame);else{control.playing=false;setMotionPlaying(false);if(control.direction===1)record("motion-preview",subject.id)}};
   const playMotionPreview=(direction=1)=>{if(!prop)return;const subject=usesCover(prop)?p.props.find(item=>item.id===prop.reveal?.coverId):prop;if(!subject)return flash('请先选择关联遮挡物');const panel=!!subject.reveal&&!usesCover(subject);if(!panel&&!subject.motion)return flash('请先设置目标姿态 B');if(motionFrame.current!==undefined)cancelAnimationFrame(motionFrame.current);const progress=direction===1?0:1;previewControl.current={progress,direction,subjectId:subject.id,panel,duration:Math.max(1,panel?subject.reveal!.durationMs:subject.motion!.durationMs),last:performance.now(),playing:true};setSpaceView('3d');setMotionPreviewing(true);setMotionPlaying(true);previewPose(subject,progress,panel);motionFrame.current=requestAnimationFrame(runPreviewFrame)};
   const pausePreview=()=>{if(previewControl.current)previewControl.current.playing=false;if(motionFrame.current!==undefined)cancelAnimationFrame(motionFrame.current);setMotionPlaying(false)};
   const continuePreview=()=>{const control=previewControl.current;if(!control)return;control.last=performance.now();control.playing=true;setMotionPlaying(true);motionFrame.current=requestAnimationFrame(runPreviewFrame)};
   const seekPreview=(value:number)=>{pausePreview();const control=previewControl.current;if(!control)return;control.progress=value;const subject=p.props.find(item=>item.id===control.subjectId);if(subject)previewPose(subject,value,control.panel)};
-  const previewControls=<div className="motion-preview-controls"><p className="motion-mode">{motionPreviewing?'动画预览':motionDraft?panelEditingA&&prop?.reveal?'编辑初始 A 姿态':'编辑目标 B 姿态':'编辑初始 A 姿态'}</p><Button onClick={()=>playMotionPreview(1)}>预览 A → B</Button><Button onClick={()=>playMotionPreview(-1)}>预览 B → A</Button><Button disabled={!motionPlaying} onClick={pausePreview}>暂停预览</Button><Button disabled={!motionPreviewing||motionPlaying} onClick={continuePreview}>继续预览</Button><Button onClick={exitMotionTarget}>停止预览</Button><Button onClick={exitMotionTarget}>恢复初始状态</Button><label>动画进度 {Math.round(motionProgress*100)}%<Slider ariaLabelForHandle="动画进度" min={0} max={1} step={.01} value={motionProgress} disabled={!motionPreviewing} onChange={seekPreview}/></label></div>;
+  const previewControls=<div className="motion-preview-controls"><p className="motion-mode">{motionPreviewing?'动画预览':motionDraft?panelEditingA&&prop?.reveal?'编辑初始 A 姿态':'编辑目标 B 姿态':'编辑初始 A 姿态'}</p><Button data-tour-id="door-preview" onClick={()=>playMotionPreview(1)}>预览 A → B</Button><Button onClick={()=>playMotionPreview(-1)}>预览 B → A</Button><Button disabled={!motionPlaying} onClick={pausePreview}>暂停预览</Button><Button disabled={!motionPreviewing||motionPlaying} onClick={continuePreview}>继续预览</Button><Button onClick={exitMotionTarget}>停止预览</Button><Button data-tour-id="door-reset" onClick={()=>{exitMotionTarget();if(prop)record("motion-reset",prop.id)}}>恢复初始状态</Button><label>动画进度 {Math.round(motionProgress*100)}%<Slider ariaLabelForHandle="动画进度" min={0} max={1} step={.01} value={motionProgress} disabled={!motionPreviewing} onChange={seekPreview}/></label></div>;
   useEffect(()=>{exitMotionTarget()},[propId,roomId]);
   useEffect(()=>{if(spaceView!=='3d')exitMotionTarget()},[spaceView]);
   useEffect(()=>{if(resetPreviewTarget.current===propId&&prop){resetPreviewTarget.current=undefined;playMotionPreview(-1)}},[propId]);
@@ -789,7 +845,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
     change: (n: number) => void,
     step = 0.25,
   ) => (
-    <label>
+    <label data-tour-id={label === "旋转角度" ? "prop-yaw-" + prop?.id : undefined}>
       {label}
       <InputNumber
         aria-label={label}
@@ -835,7 +891,8 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
         </Button>
         <Button
           type={view === "room" ? "primary" : "default"}
-          onClick={() => setView("room")}
+          data-tour-id="room-open"
+          onClick={() => { setView("room"); if (room) record("room-open", room.id); }}
           disabled={!room}
         >
           单房间编辑
@@ -896,10 +953,11 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
             setRoomId(target);
             setPropId(undefined);
             setView("room");
+            record("room-open", target);
           }}
         />
       ) : (
-        <div className="room-layout">
+        <div ref={columns.layout} style={columns.style} className={columns.threeColumns ? "room-layout three-columns" : columns.stacked ? "room-layout stacked" : "room-layout"}>
           <aside className="editor-panel room-side">
             <div className="panel-head">
               <h2>房间</h2>
@@ -930,7 +988,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                 </small>
               </button>
             ))}
-            <div className="asset-library">
+            <div className="asset-library" data-tour-id="room-assets">
               <div className="panel-head">
                 <h2>素材库</h2>
                 <Button
@@ -990,7 +1048,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                         <div
                           key={a.id}
                           draggable
-                          className="asset-card"
+                          className="asset-card" data-tour-id={"asset-" + a.id}
                           onDragStart={(e) => {
                             e.dataTransfer.setData("assetId", a.id);
                             setDragAsset(a.id);
@@ -1025,10 +1083,12 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
               roomId={room?.id}
               selectedId={propId}
               onSelect={(target, ofRoom) => {
+                if (target) record("selection", target);
                 setRoomId(ofRoom);
                 setPropId(target);
               }}
               onLocate={(target, ofRoom) => {
+                record("selection", target);
                 const item = p.props.find((x) => x.id === target)!;
                 const pose = roomPose(p, item);
                 setRoomId(ofRoom);
@@ -1063,7 +1123,8 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
               }}
             />
           </aside>
-          <section className="canvas-wrap">
+          {columns.threeColumns && columns.divider("left")}
+          <section className="canvas-wrap" data-tour-id="room-canvas">
             <div className="canvas-title">
               {room ? `${room.name} · ${spaceView==='3d'?'三维场景':'俯视布局'}` : "选择模板创建第一个房间"}{" "}
               <span>{spaceView==='3d'?'左键旋转 · 右键平移 · 滚轮缩放':'拖拽空白处平移 · 滚轮缩放 · 网格 0.25m'}</span>
@@ -1078,7 +1139,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
               >
                 <Stage
                   ref={stage}
-                  width={Math.max(720, room.width * scale + 100)}
+                  width={Math.max(columns.canvasWidth - 2, room.width * scale + 100)}
                   height={Math.max(570, room.depth * scale + 100)}
                   onWheel={(e) => {
                     e.evt.preventDefault();
@@ -1174,8 +1235,8 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                           draggable={!item.parentId}
                           onDragStart={() => setPropId(item.id)}
                           opacity={item.parentId ? 0.55 : 1}
-                          onClick={() => setPropId(item.id)}
-                          onTap={() => setPropId(item.id)}
+                          onClick={() => { setPropId(item.id); record("selection", item.id); }}
+                          onTap={() => { setPropId(item.id); record("selection", item.id); }}
                           onDragMove={(e) => {
                             setDragPreview({
                               id: item.id,
@@ -1223,6 +1284,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                                   q.id === item.id ? candidate : q,
                                 ),
                               }));
+                              if (x !== item.transform.position.x || z !== item.transform.position.z) record("desk-edited", item.id);
                               setWarning(
                                 `已移动到 X ${x.toFixed(2)} / Z ${z.toFixed(2)} m`,
                               );
@@ -1347,7 +1409,8 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                   : "点击道具选择；拖拽移动；Delete 删除；Esc 取消选择。"}
             </div>
           </section>
-          <aside className="editor-panel property-panel">
+          {columns.threeColumns && columns.divider("right")}
+          <aside className="editor-panel property-panel" data-tour-id="room-properties">
             {prop ? (
               <>
                 <div className="panel-head">
@@ -1365,6 +1428,13 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                     onChange={(e) => updateProp({ name: e.target.value })}
                   />
                 </label>
+                {["note", "book", "letter", "map", "photo", "waterRecord", "codeCard", "ticket"].includes(prop.assetId)
+                  && prop.placementType !== "inside" && (
+                    <Button onClick={() => {
+                      const board = assets.find(a => a.id === "infoBoard")!;
+                      updateProp({ assetId: board.id, bounds: { ...board.defaultBounds }, readable: true });
+                    }}>改为正方形信息板</Button>
+                  )}
                 <label>
                   描述
                   <Input.TextArea
@@ -1745,6 +1815,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                 <PropMechanismEditor project={p} prop={prop} commit={change=>{if(motionPreviewing)exitMotionTarget();commit(change)}} onLocate={target=>{exitMotionTarget();setPropId(target);setFocus3D(`${target}:${Date.now()}`)}} onEditPanel={beginMotionTarget} onPreviewReset={target=>{const subject=p.props.find(item=>item.id===target);if(!subject)return;exitMotionTarget();resetPreviewTarget.current=target;setRoomId(subject.roomId);setPropId(target);setSpaceView('3d');setFocus3D(`${target}:${Date.now()}`)}} />
                 <Collapse
                   ghost
+                  defaultActiveKey={locationParams.get('field')==='targetRoomId'?['advanced']:undefined}
                   items={[
                     {
                       key: "advanced",
@@ -2119,12 +2190,42 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
         <Link to={`/projects/${id}/story`}>返回剧情编辑</Link>
       </p>
       <Modal
+        open={!!roomDraft}
+        title="配置新房间"
+        onCancel={() => editRoomDraft()}
+        okText="确认创建"
+        okButtonProps={{ disabled: !validName || !validSize, ...{ "data-tour-id": "room-confirm" } }}
+        onOk={() => {
+          if (!roomDraft || !validName || !validSize) return;
+          createRoom({ ...roomDraft, spawn: {
+            ...roomDraft.spawn, x: Math.min(1.2, roomDraft.width / 2), z: Math.min(1.2, roomDraft.depth / 2),
+          } });
+        }}
+      >
+        {roomDraft && <>
+          <label className="coach-room-name" data-tour-id="room-name">房间名称
+            <Input aria-label="新房间名称" value={roomDraft.name} onChange={e => editRoomDraft({ ...roomDraft, name: e.target.value })} />
+          </label>
+          <fieldset data-tour-id="room-size">
+            <legend>房间尺寸（米）</legend>
+            <div className="property-grid">
+              {(["width", "depth", "height"] as const).map((key, i) => <label key={key}>
+                {["长度 X", "纵深 Z", "高度 Y"][i]}
+                <InputNumber aria-label={["新房间长度", "新房间纵深", "新房间高度"][i]}
+                  value={roomDraft[key] || null}
+                  onChange={n => editRoomDraft({ ...roomDraft, [key]: n ?? 0 })}/>
+              </label>)}
+            </div>
+          </fieldset>
+        </>}
+      </Modal>
+      <Modal
         open={!!pendingPlacement}
         title="选择组件放置方式"
         onCancel={() => setPendingPlacement(undefined)}
         onOk={confirmPlacement}
         okText={pendingPlacement?.assetId ? "创建并放置" : "移动原实例"}
-        okButtonProps={{disabled:placementMode === 'inside' && (p.props.find(x=>x.id===pendingPlacement?.parentId)?.storageSlots?.length??0)>1 && !placementSlot}}
+        okButtonProps={{...{ 'data-tour-id': 'placement-confirm' }, disabled:placementMode === 'inside' && (p.props.find(x=>x.id===pendingPlacement?.parentId)?.storageSlots?.length??0)>1 && !placementSlot}}
       >
         <p
           data-target-id={pendingPlacement?.parentId}

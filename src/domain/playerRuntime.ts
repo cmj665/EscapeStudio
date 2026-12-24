@@ -72,6 +72,6 @@ export function testEntryIssues(project:Project,startRoomId?:string):{errors:str
  }
  for(const door of project.props.filter(p=>p.reveal&&(usesCover(p)||p.reveal.initial||p.reveal.target))){for(const issue of hiddenDoorIssues(project,door))errors.push(`「${door.name}」：${issue}`)}
  for(const source of project.props.filter(p=>p.reset&&p.reset.mode!=='once')){if(source.reset?.mode==='auto'&&source.reset.delayMs!==undefined&&(!Number.isFinite(source.reset.delayMs)||source.reset.delayMs<0))errors.push(`「${source.name}」自动复位等待时间无效`);for(const e of source.reset?.effects??[]){const issue=resetEffectError(project,e);if(issue)errors.push(`「${source.name}」${issue}`)}}
- if(!project.puzzles.some(p=>p.effects?.some(e=>e.type==='CompleteGame')))warnings.push('尚未配置通关效果；仍可进行局部探索测试');
+ if(![...project.puzzles,...project.nodes].some(p=>p.effects?.some(e=>e.type==='CompleteGame')))warnings.push('尚未配置通关效果；仍可进行局部探索测试');
  return{errors,warnings};
 }

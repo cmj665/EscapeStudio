@@ -37,9 +37,10 @@ export function puzzleIssues(p:Project,q:Puzzle):LogicIssue[]{const issues:Logic
  const cfg=q.answerConfig;
  if((cfg.type==='number'||cfg.type==='text')&&!cfg.answer)add('缺少正确答案');
  if(cfg.type==='number'&&(!/^\d+$/.test(cfg.answer)||cfg.length&&cfg.answer.length!==cfg.length))add('数字密码长度或格式不正确');
- if(cfg.type==='key'&&!p.props.some(x=>x.id===cfg.keyId&&x.assetId==='key'))add('所需钥匙实例不存在');
+ if(cfg.type==='key'&&!p.props.some(x=>x.id===cfg.keyId&&(x.assetId==='key'||x.pickup)))add('所需钥匙或可拾取物品实例不存在');
  if(cfg.type==='items'&&(!cfg.itemIds.length||cfg.itemIds.some(id=>!p.props.some(x=>x.id===id))))add('组合物品引用无效');
  if(cfg.type==='sequence'&&(!cfg.sequence.length||cfg.sequence.some(id=>!p.props.some(x=>x.id===id))))add('顺序机关引用无效');
+ if(cfg.type==='sequence'&&cfg.presentation==='cards'&&(!q.propId||cfg.options.length!==cfg.sequence.length||cfg.sequence.some(id=>!cfg.options.some(card=>card.id===id)||!p.props.some(x=>x.id===id&&x.parentId===q.propId))))add('展示板与事件卡片配置不一致');
  if(cfg.type==='mechanism'&&(!cfg.mechanismIds.length||cfg.mechanismIds.some(id=>!p.props.some(x=>x.id===id))))add('机关引用无效');
  if(!q.effects?.length&&!q.rewards.length)add('未配置完成效果');
  for(const condition of leaves(q.conditions))if(!conditionTargetOptions(p,condition.type).some(x=>x.value===condition.targetId))add(`条件目标不适用或引用失效：${condition.targetId}`);

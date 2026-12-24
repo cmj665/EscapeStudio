@@ -1,0 +1,204 @@
+.coach-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1001;
+}
+.coach-spot {
+  position: absolute;
+  border-radius: 7px;
+  outline: 2px solid #c6a56a;
+  box-shadow: 0 0 0 5px #c6a56a22;
+}
+.coach-card {
+  position: absolute;
+  left: auto;
+  right: 10px;
+  bottom: 10px;
+  width: min(280px, calc(100vw - 20px));
+  pointer-events: auto;
+  border-radius: 10px;
+  border: 1px solid #d8c9ae;
+  background: #fffaf0;
+  color: #423b30;
+  box-shadow: 0 4px 18px #1d170d24;
+}
+.coach-card[data-side] {
+  right: auto;
+  bottom: auto;
+}
+.coach-card[data-side]::before {
+  content: "";
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: #fffaf0;
+  border: solid #d8c9ae;
+  transform: rotate(45deg);
+}
+.coach-card[data-side="bottom"]::before {
+  left: calc(var(--coach-arrow) - 6px);
+  top: -7px;
+  border-width: 1px 0 0 1px;
+}
+.coach-card[data-side="top"]::before {
+  left: calc(var(--coach-arrow) - 6px);
+  bottom: -7px;
+  border-width: 0 1px 1px 0;
+}
+.coach-card[data-side="right"]::before {
+  top: calc(var(--coach-arrow) - 6px);
+  left: -7px;
+  border-width: 0 0 1px 1px;
+}
+.coach-card[data-side="left"]::before {
+  top: calc(var(--coach-arrow) - 6px);
+  right: -7px;
+  border-width: 1px 1px 0 0;
+}
+.coach-scroll {
+  max-height: var(--coach-height, calc(100dvh - 20px));
+  overflow: auto;
+}
+.coach-content {
+  padding: 10px 12px;
+}
+.coach-content header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #857456;
+}
+.coach-content h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.coach-content p {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.coach-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.player-coach {
+  position: absolute;
+  z-index: 6;
+  top: 82px;
+  right: 16px;
+  width: min(300px, calc(100% - 32px));
+  pointer-events: none;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fffaf0dd;
+  border: 1px solid #d8c9ae;
+  color: #fff;
+}
+.player-coach p {
+  margin: 4px 0;
+}
+.player-coach button {
+  pointer-events: auto;
+}
+.coach-room-name {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+}
+.coach-layer[data-dragging="true"] .coach-card {
+  pointer-events: none;
+  opacity: 0.65;
+}
+
+.coach-inline-host {
+  position: relative;
+  margin: 10px 0 14px;
+  min-height: 145px;
+  width: 100%;
+}
+.coach-card {
+  transition:
+    left 160ms ease,
+    top 160ms ease;
+  animation: coach-appear 180ms ease-out;
+}
+.coach-content {
+  padding: 12px 14px;
+}
+.coach-content h3 {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.coach-content p {
+  line-height: 1.6;
+  margin: 4px 0 8px;
+}
+.coach-content header small {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+.coach-card .ant-btn {
+  color: #766548;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-size: 11px;
+  padding-inline: 4px;
+}
+.coach-card .ant-btn-primary {
+  color: #fffaf0;
+  background: #80643a;
+  padding-inline: 9px;
+}
+.coach-card .ant-btn:disabled {
+  opacity: 0.4;
+}
+.coach-input-hint {
+  display: block;
+  color: #8a795d;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.coach-drop-hint {
+  position: fixed;
+  padding: 7px 11px;
+  background: #fffaf0ed;
+  color: #76603c;
+  border: 1px dashed #b69a69;
+  border-radius: 7px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.coach-drop-hint span {
+  display: inline-block;
+  animation: coach-drag 1.7s ease-in-out infinite;
+  margin-right: 5px;
+}
+.player-coach {
+  background: #302b22dd;
+  border-color: #af9566;
+}
+@keyframes coach-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes coach-drag {
+  50% {
+    transform: translate(3px, 3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-card,
+  .coach-drop-hint span {
+    animation: none;
+    transition: none;
+  }
+}

@@ -106,7 +106,7 @@ export function Story() {
               ["npcRoles", "NPC 角色信息"],
             ] as const
           ).map(([key, label]) => (
-            <label key={key}>
+            <label key={key} data-tour-id={key === "finalGoal" ? "story-goal" : undefined}>
               {label}
               <Input.TextArea
                 aria-label={label}

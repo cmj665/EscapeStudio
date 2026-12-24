@@ -1,0 +1,27 @@
+.clue-image {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.clue-image > button {
+  justify-self: end;
+}
+.clue-image-scroll {
+  overflow: auto;
+  max-height: 60vh;
+}
+.clue-image-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.clue-image-frame img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.clue-image-editor .clue-image-scroll {
+  max-height: 240px;
+}

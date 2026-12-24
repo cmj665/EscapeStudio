@@ -60,6 +60,9 @@ export const assets: Asset[] = [
   ["lever", "拉杆", "机关", 0.3, 0.65, 0.3, "╱"],
   ["pressurePlate", "压力感应板", "机关", 0.8, 0.04, 0.8, "▣"],
   ["map", "地图", "线索", 0.4, 0.02, 0.3, "▧"],
+  ["infoBoard", "信息板", "线索", 0.7, 0.7, 0.05, "▣"],
+  ["waterRecord", "水位监测记录", "线索", 0.6, 0.6, 0.05, "▥"],
+  ["ticket", "船票", "线索", 0.2, 0.01, 0.09, "▭"],
   ["note", "纸条", "线索", 0.18, 0.01, 0.12, "▱"],
   ["plant", "盆栽", "装饰", 0.4, 0.7, 0.4, "♣"],
   ["clock", "时钟", "装饰", 0.4, 0.4, 0.1, "◷"],
@@ -267,6 +270,9 @@ export function makeProp(
       "book",
       "photo",
       "map",
+      "waterRecord",
+      "infoBoard",
+      "ticket",
       "note",
       "codeCard",
     ].includes(asset.id),
@@ -294,7 +300,7 @@ export function normalizeProject(p: Project): Project {
       npcRoles: "",
     },
     assets: [
-      ...assets,
+      ...assets.map(base => ({...base,...p.assets?.find(saved=>saved.id===base.id)})),
       ...(p.assets ?? []).filter((a) => !assets.some((b) => b.id === a.id)),
     ],
     rooms: p.rooms.map((r, i) => ({

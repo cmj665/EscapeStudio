@@ -5,3 +5,5 @@ dist/
 *.tsbuildinfo
 test-results/
 playwright-report/
+/EscapeStudio-dev-deps.zip
+/EscapeStudio-dev-lite.zip

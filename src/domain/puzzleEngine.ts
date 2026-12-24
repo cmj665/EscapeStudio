@@ -1,4 +1,5 @@
 import {captureMechanism,defaultResetEffects,resetConfig,resetSafetyReason,rewardKey,type MechanismRuntime} from './mechanismReset';
+import type {ActionReceipt} from './testReport';
 import type {MotionPose} from './motion';
 import {usesCover,hiddenDoorIssues} from './hiddenDoor';
 import {revealProgress} from './reveal';
@@ -9,7 +10,7 @@ import {accessReason,actionReason} from './interactionCapabilities';
 import {activePose,initialPose,motionPathError,targetPose} from './motion';
 import {safePlayerSpawn} from './playerRuntime';
 
-export type PlayEvent={type:'Interact'|'OpenContainer'|'CloseContainer'|'ReadClue'|'PickUpItem'|'ActivateMechanism'|'MoveObject'|'EnterRoom';targetId:Id;position?:Vector3;yaw?:number}|{type:'UseItem';targetId:Id;itemId:Id}|{type:'SubmitAnswer';puzzleId:Id;answer:string}|{type:'CombineItems';puzzleId:Id;itemIds:Id[]};
+export type PlayEvent={type:'SubmitSequence';puzzleId:Id;ids:Id[]}|{type:'Interact'|'OpenContainer'|'CloseContainer'|'ReadClue'|'PickUpItem'|'ActivateMechanism'|'MoveObject'|'EnterRoom';targetId:Id;position?:Vector3;yaw?:number}|{type:'UseItem';targetId:Id;itemId:Id}|{type:'SubmitAnswer';puzzleId:Id;answer:string}|{type:'CombineItems';puzzleId:Id;itemIds:Id[]};
 export type ActionStatus='PENDING'|'RUNNING'|'COMPLETED'|'FAILED'|'CANCELLED';
 export interface RuntimeAction {id?:Id;effect:Effect;at:number;batch:string;group?:number;status?:ActionStatus;sessionId?:Id;failureReason?:string;linkedActionId?:Id;restoreCoverPose?:MotionPose;readyAt?:number;startedAt?:number;fromPosition?:Vector3;fromYaw?:number;fromAmount?:number}
 export interface RunState {consumedIds?:Id[];mechanisms?:Record<Id,MechanismRuntime>;sessionId?:Id;actionClock?:number;pendingActions?:RuntimeAction[];actionLifecycle?:Record<Id,ActionStatus>;doorProgress?:Record<Id,number>;revealAmounts?:Record<Id,number>;revealStarted?:Record<Id,number>;currentRoomId:Id;inventoryIds:Id[];discoveredIds:Id[];readIds:Id[];solvedIds:Id[];completedNodeIds:Id[];activatedIds:Id[];unlockedIds:Id[];openedIds:Id[];unlockedRoomIds:Id[];visitedRoomIds:Id[];hiddenOverrides:Record<Id,boolean>;positions:Record<Id,Vector3>;rotations?:Record<Id,number>;motionRevision?:Record<Id,number>;sequenceProgress:Record<Id,number>;storyId?:Id;completed:boolean;log:{event:string;message:string}[]}
@@ -108,6 +109,13 @@ export function step(project:Project,current:RunState,event:PlayEvent,playerWorl
   else if(!s.unlockedRoomIds.includes(event.targetId)&&!free)fail('房间尚未解锁');
   else if(!safePlayerSpawn(project,s,project.rooms.find(r=>r.id===event.targetId)!))fail('目标房间出生点及周围空间被阻挡，请先调整房间布局')
   else{s.currentRoomId=event.targetId;s.visitedRoomIds=add(s.visitedRoomIds,event.targetId);message='已进入房间'}
+ }else if(event.type==='SubmitSequence'){
+  const puzzle=project.puzzles.find(q=>q.id===event.puzzleId);
+  if(!puzzle||puzzle.answerConfig.type!=='sequence'||puzzle.answerConfig.presentation!=='cards')fail('顺序谜题不存在');
+  else if(!puzzle.propId||visible(project,s,puzzle.propId))fail('当前无法操作展示板');
+  else if(event.ids.length!==puzzle.answerConfig.sequence.length||puzzle.answerConfig.sequence.some((id,i)=>event.ids[i]!==id))fail(puzzle.failureFeedback||'顺序错误');
+  else if(event.ids.some(id=>visible(project,s,id)))fail('事件卡片不可用');
+  else solve(puzzle);
  }else if(event.type==='SubmitAnswer'){
   const p=project.puzzles.find(x=>x.id===event.puzzleId);
   if(!p)fail('谜题不存在');else if(p.answerConfig.type!=='number'&&p.answerConfig.type!=='text')fail('此谜题不接受文字输入');
@@ -119,7 +127,7 @@ export function step(project:Project,current:RunState,event:PlayEvent,playerWorl
    const error=actionReason(project,s,target,'UseItem');
    if(error)fail(error);else if(!s.inventoryIds.includes(event.itemId))fail('背包中没有这件物品');else if(target.motion.trigger.sourceId!==event.itemId)fail('物品不匹配');else{const movementError=move(target.id,undefined,undefined,true);if(movementError)fail(movementError);else message='物品触发了机关运动'}
   }
-  else if(!p)fail('该对象没有钥匙谜题');else if(visible(project,s,event.targetId))fail('锁具当前不可接触');else if(!s.inventoryIds.includes(event.itemId))fail('背包中没有这把钥匙');else if(p.answerConfig.type==='key'&&p.answerConfig.keyId!==event.itemId)fail(p.failureFeedback||'钥匙不匹配');
+  else if(!p)fail('该对象没有钥匙谜题');else if(visible(project,s,event.targetId))fail('锁具当前不可接触');else if(!s.inventoryIds.includes(event.itemId))fail('背包中没有这件物品');else if(p.answerConfig.type==='key'&&p.answerConfig.keyId!==event.itemId)fail(p.failureFeedback||'物品不匹配');
   else{solve(p);if(!reason){if(p.answerConfig.type==='key'&&p.answerConfig.consume){s.inventoryIds=s.inventoryIds.filter(x=>x!==event.itemId);s.consumedIds=add(s.consumedIds??[],event.itemId)}fireConfigured('item',event.itemId)}}
  }else if(event.type==='CombineItems'){
   const p=project.puzzles.find(x=>x.id===event.puzzleId);
@@ -147,7 +155,7 @@ export function step(project:Project,current:RunState,event:PlayEvent,playerWorl
 }
 
 /** Advances animation and scheduling from one player clock, including the accessible list view. */
-export function advanceActions(project:Project,current:RunState,deltaMs:number,playerWorld?:Vector3):RunState{
+export function advanceActions(project:Project,current:RunState,deltaMs:number,playerWorld?:Vector3,onReceipt?:(receipt:ActionReceipt)=>void):RunState{
  const active=Object.values(current.mechanisms??{}).some(m=>m.status==='WAITING')||current.pendingActions?.length||project.props.some(p=>p.reveal&&current.revealStarted?.[p.id]!==undefined&&(current.actionClock??0)-current.revealStarted[p.id]<p.reveal.durationMs);
  if(!active||deltaMs<=0)return current;
  const s=structuredClone(current);s.pendingActions??=[];s.actionLifecycle??={};s.doorProgress??={};s.actionClock=(s.actionClock??0)+Math.max(0,deltaMs);
@@ -156,6 +164,7 @@ export function advanceActions(project:Project,current:RunState,deltaMs:number,p
  for(const [key,m] of Object.entries(s.mechanisms??{}))if(m.sessionId!==s.sessionId){delete s.mechanisms![key];for(const a of s.pendingActions.filter(a=>a.batch===m.runId)){a.status='CANCELLED';s.actionLifecycle[a.id!]='CANCELLED'}}
  for(const m of Object.values(s.mechanisms??{}))if(m.sessionId===s.sessionId&&m.status==='WAITING'&&(s.actionClock??0)>=(m.resetAt??Infinity))startReset(project,s,m);
  const clock=s.actionClock,failed=new Set<string>(),completed=new Set<string>();
+ const report=(actions:RuntimeAction[])=>{if(!onReceipt)return;for(const action of actions){const status=s.actionLifecycle?.[action.id!];if((status==='COMPLETED'||status==='FAILED')&&current.actionLifecycle?.[action.id!]!==status)onReceipt({action,status,clock,reason:action.failureReason??Object.values(s.mechanisms??{}).find(m=>m.runId===action.batch)?.reason});}};
  for(const batch of new Set(s.pendingActions.map(a=>a.batch))){
   const actions:RuntimeAction[]=s.pendingActions.filter((a:RuntimeAction)=>a.batch===batch),group=Math.min(...actions.map(a=>a.group??0));
   const managed=Object.values(s.mechanisms??{}).find(m=>m.runId===batch&&m.sessionId===s.sessionId);
@@ -163,7 +172,7 @@ export function advanceActions(project:Project,current:RunState,deltaMs:number,p
    const unsafe=resetSafetyReason(project,s,managed,playerWorld);
    if(unsafe){const cancel=unsafe.invalid||project.props.find(p=>p.id===managed.propId)?.reset?.blocked==='cancel';if(managed.reason!==unsafe.reason)s.log.push({event:cancel?'ResetFailed':'ResetBlocked',message:unsafe.reason});managed.reason=unsafe.reason;managed.status=cancel?'FAILED':'BLOCKED';
     if(cancel){for(const a of actions){a.status='CANCELLED';s.actionLifecycle[a.id!]='CANCELLED'}if(unsafe.invalid&&actions[0]){actions[0].status='FAILED';s.actionLifecycle[actions[0].id!]='FAILED'}s.pendingActions=s.pendingActions.filter(a=>a.batch!==batch)}else for(const a of actions){if(a.startedAt!==undefined)a.startedAt+=deltaMs;if(a.readyAt!==undefined)a.readyAt+=deltaMs}
-    continue;
+    report(actions);continue;
    }
    managed.status='RESETTING';managed.reason=undefined;
   }
@@ -201,10 +210,10 @@ export function advanceActions(project:Project,current:RunState,deltaMs:number,p
    if(advanceRuntimeMotion(project,s,a,deltaMs,apply,playerWorld)){a.status='COMPLETED';s.actionLifecycle[id]='COMPLETED';completed.add(batch);s.log.push({event:'ActionCompleted',message:e.type});if(managed?.direction!=='reset'&&prop&&e.type==='RevealObject'&&prop.reveal?.afterReveal==='open'&&!s.pendingActions.some(other=>other.effect.type==='OpenObject'&&other.effect.targetId===prop.id)){const openId=crypto.randomUUID();s.pendingActions.push({id:openId,sessionId:s.sessionId,batch,group:group+1,at:clock,status:'PENDING',effect:{type:'OpenObject',targetId:prop.id}});s.actionLifecycle[openId]='PENDING'}}
    if(a.failureReason){s.actionLifecycle[id]='FAILED';failed.add(batch);break}
   }
+  report(actions);
   if(failed.has(batch)){if(managed){managed.status='FAILED';managed.reason=actions.find(a=>a.failureReason)?.failureReason??'关联动作失败';managed.resetAt=undefined}for(const a of s.pendingActions.filter(x=>x.batch===batch&&(x.status==='PENDING'||x.status==='RUNNING'))){a.status='CANCELLED';s.actionLifecycle[a.id!]='CANCELLED'}s.pendingActions=s.pendingActions.filter(a=>a.batch!==batch);s.log.push({event:'ActionFailed',message:'同批后续动作已取消'});continue}
   if(completed.has(batch)&&!s.pendingActions.some(a=>a.batch===batch&&a.status==='PENDING'||a.batch===batch&&a.status==='RUNNING')){if(managed){completeMechanism(project,s,managed);continue}const node=project.nodes.find(n=>n.type==='puzzle'&&n.entityId===batch);if(node)s.completedNodeIds=add(s.completedNodeIds,node.id);advanceGraph(project,s)}
  }
  s.pendingActions=s.pendingActions.filter(a=>a.status!=='COMPLETED'&&a.status!=='CANCELLED');
  return s;
 }
-

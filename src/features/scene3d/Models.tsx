@@ -2,6 +2,7 @@ import {Component,Suspense,useMemo,type ReactNode} from 'react';
 import {Box3,BoxGeometry,CylinderGeometry,Mesh,MeshStandardMaterial,TorusGeometry,Vector3 as ThreeVector3} from 'three';
 import {useGLTF} from '@react-three/drei';
 import type {Asset,Prop} from '../../domain/types';
+import {InformationBoard} from './InformationBoard';
 import {modelFit} from './sceneMath';
 
 const boxGeometry=new BoxGeometry(1,1,1),cylinderGeometry=new CylinderGeometry(1,1,1,10),torusGeometry=new TorusGeometry(1,.18,5,16);
@@ -16,7 +17,8 @@ export function ProceduralModel({prop,selected=false,opened=false,openAmount,xra
  const id=prop.assetId;
  const opening=openAmount??(opened?1:0);
  let shape:ReactNode;
- if(['desk','table','drawerDesk'].includes(id))shape=<><Box at={[0,.73,0]} size={[1,.12,.9]} mat="woodLight"/>{legs()}{id==='drawerDesk'&&<Box at={[0,.55,0]} size={[.55,.22,.75]} mat="wood"/>}</>;
+ if(id==='infoBoard'||id==='waterRecord')shape=<InformationBoard prop={prop}/>;
+ else if(['desk','table','drawerDesk'].includes(id))shape=<><Box at={[0,.73,0]} size={[1,.12,.9]} mat="woodLight"/>{legs()}{id==='drawerDesk'&&<Box at={[0,.55,0]} size={[.55,.22,.75]} mat="wood"/>}</>;
  else if(id==='chair')shape=<><Box at={[0,.47,0]} size={[.8,.12,.8]} mat="woodLight"/><Box at={[0,.73,-.35]} size={[.8,.54,.12]} mat="wood"/>{legs()}</>;
  else if(['shelf','book','cabinet','storageCabinet','wardrobe'].includes(id))shape=id==='book'?<><Box at={[0,.08,0]} size={[1,.16,1]} mat="paper"/><Box at={[0,.17,0]} size={[1,.04,1]} mat="cloth"/></>:<><Box at={[-.45,.5,0]} size={[.09,1,1]} mat="wood" opacity={shellOpacity}/><Box at={[.45,.5,0]} size={[.09,1,1]} mat="wood" opacity={shellOpacity}/><Box at={[0,.5,-.46]} size={[.9,1,.08]} mat="dark" opacity={shellOpacity}/>{[.06,.32,.62,.94].map(y=><Box key={y} at={[0,y,0]} size={[.9,.07,.92]} mat="woodLight"/>)}{id!=='shelf'&&<group position={[-.43,0,.48]} rotation={[0,-opening*.95,0]}><Box at={[.43,.52,.03]} size={[.86,.9,.06]} mat="wood" opacity={shellOpacity}/><Cylinder at={[.74,.52,.08]} radius={.035} height={.08} rotation={[Math.PI/2,0,0]} mat="gold"/></group>}</>;
  else if(['safe','chest','box','fileBox','drawer','nightstand'].includes(id)){
@@ -24,7 +26,7 @@ export function ProceduralModel({prop,selected=false,opened=false,openAmount,xra
   shape=<><Box at={[0,.06,0]} size={[.96,.12,.96]} mat={shell} opacity={shellOpacity}/><Box at={[0,.88,0]} size={[.96,.12,.96]} mat={shell} opacity={shellOpacity}/><Box at={[-.44,.47,0]} size={[.08,.75,.96]} mat={shell} opacity={shellOpacity}/><Box at={[.44,.47,0]} size={[.08,.75,.96]} mat={shell} opacity={shellOpacity}/><Box at={[0,.47,-.44]} size={[.88,.75,.08]} mat={shell} opacity={shellOpacity}/>{id==='drawer'||id==='nightstand'?<group position={[0,0,opening*.55]}><Box at={[0,.45,.06]} size={[.82,.5,.76]} mat="woodLight"/><Box at={[0,.48,.51]} size={[.94,.72,.08]} mat="wood" opacity={shellOpacity}/><Cylinder at={[0,.5,.57]} radius={.06} height={.05} rotation={[Math.PI/2,0,0]} mat="gold"/></group>:<group position={[-.47,0,.48]} rotation={[0,-opening*1.1,0]}><Box at={[.47,.48,.03]} size={[.94,.88,.08]} mat={id==='safe'?'dark':'woodLight'} opacity={shellOpacity}/><Cylinder at={[.6,.5,.09]} radius={.11} height={.05} rotation={[Math.PI/2,0,0]} mat="gold"/></group>}</>;
  }
  else if(id==='key')shape=<><Torus at={[-.3,.12,0]} size={.12} rotation={[Math.PI/2,0,0]}/><Box at={[.12,.12,0]} size={[.62,.07,.07]} mat="gold"/><Box at={[.35,.08,.07]} size={[.08,.14,.07]} mat="gold"/><Box at={[.48,.08,.07]} size={[.08,.14,.07]} mat="gold"/></>;
- else if(['diary','letter','note','map','codeCard','photo','fragment'].includes(id))shape=<><Box at={[0,.07,0]} size={[.95,.1,.85]} mat={id==='photo'?'dark':'paper'}/><Box at={[0,.13,0]} size={[.84,.02,.72]} mat={id==='diary'?'cloth':id==='photo'?'glass':'paper'}/></>;
+ else if(['diary','letter','note','map','ticket','codeCard','photo','fragment'].includes(id))shape=<><Box at={[0,.07,0]} size={[.95,.1,.85]} mat={id==='photo'?'dark':'paper'}/><Box at={[0,.13,0]} size={[.84,.02,.72]} mat={id==='diary'?'cloth':id==='photo'?'glass':'paper'}/></>;
  else if(['door','secretDoor','hiddenEntrance','passage','corridor','undergroundEntrance'].includes(id)){
   const hinge=prop.wallMount?.hinge==='right'?1:-1,swing=prop.wallMount?.swing==='out'?-1:1,angle=(prop.wallMount?.maxAngle??90)*Math.PI/180,frameDepth=Math.max(.12,wallDepth/(prop.bounds.depth||.18)),frameMat=id==='secretDoor'?'dark':'wood';
   shape=<><Box at={[-.46,.5,0]} size={[.08,1,frameDepth]} mat={frameMat}/><Box at={[.46,.5,0]} size={[.08,1,frameDepth]} mat={frameMat}/><Box at={[0,.96,0]} size={[1,.08,frameDepth]} mat={frameMat}/>{['door','secretDoor','hiddenEntrance'].includes(id)&&<group position={[hinge*.42,0,0]} rotation={[0,hinge*swing*opening*angle,0]}><Box at={[-hinge*.42,.47,0]} size={[.84,.9,Math.max(.06,Math.min(.75,.08/(prop.bounds.depth||.18)))]} mat={id==='secretDoor'?'dark':'woodLight'}/><Cylinder at={[-hinge*.72,.48,.08]} radius={.035} height={.09} rotation={[Math.PI/2,0,0]} mat="gold"/></group>}</>;

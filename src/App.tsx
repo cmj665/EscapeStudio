@@ -9,8 +9,13 @@ import {
 } from "react-router-dom";
 import { Alert, Button, Spin } from "antd";
 import { useWorkspace } from "./store/useWorkspace";
+import { HelpCenter,LessonPanel,TourOverlay } from './pages/Learning';
+import { WalkthroughOverlay } from "./pages/Walkthrough";
 import { Projects } from "./pages/Projects";
 import { SettingsPage } from "./pages/Settings";
+import { Delivery } from "./pages/Delivery";
+import { Reports } from "./pages/Reports";
+import { ProjectCheck } from "./pages/ProjectCheck";
 import { Overview } from "./pages/Overview";
 import { Story } from './pages/Story';
 import { Rooms } from './pages/Rooms';
@@ -50,7 +55,7 @@ export function Workspace({ children }: { children: React.ReactNode }) {
         <Link to={`/projects/${id}/rooms`}>空间设计</Link>
         <Link to={`/projects/${id}/logic`}>谜题与机关</Link>
         <Link to={`/projects/${id}/test`}>玩家测试</Link>
-        <div className="future" title="检查与发布将在玩家测试后开放">检查与发布 · 即将开放</div>
+        <Link to={`/projects/${id}/check`}>项目检查</Link><Link to={`/projects/${id}/reports`}>设计与测试报告</Link><Link to={`/projects/${id}/delivery`}>项目交付</Link>
         <div className="sidebar-foot">
           LOCAL WORKSPACE
           <br />
@@ -63,8 +68,9 @@ export function Workspace({ children }: { children: React.ReactNode }) {
             {p.name || "未命名项目"}{" "}
             <span className="muted"> / 创作工作区</span>
           </span>
-          <span className="save-status">{status}</span>
+          <div><span className="save-status">{status}</span><HelpCenter project={p}/></div>
         </header>
+        <LessonPanel project={p}/>
         {children}
       </section>
     </div>
@@ -137,6 +143,9 @@ export function App() {
           <Route path="/projects/:id/rooms" element={<Workspace><Rooms key="rooms-2d"/></Workspace>}/>
           <Route path="/projects/:id/scene3d" element={<Workspace><Rooms key="rooms-3d" initialView="3d"/></Workspace>}/>
           <Route path="/projects/:id/logic" element={<Workspace><Suspense fallback={<Spin/>}><LogicStudio/></Suspense></Workspace>}/>
+          <Route path="/projects/:id/delivery" element={<Workspace><Delivery/></Workspace>}/>
+          <Route path="/projects/:id/reports" element={<Workspace><Reports/></Workspace>}/>
+          <Route path="/projects/:id/check" element={<Workspace><ProjectCheck/></Workspace>}/>
           <Route path="/projects/:id/test" element={<Suspense fallback={<main><Spin/> 正在加载玩家测试…</main>}><PlayerTest/></Suspense>}/>
           <Route
             path="*"
@@ -149,6 +158,8 @@ export function App() {
           />
         </Routes>
       )}
+      <TourOverlay/>
+      <WalkthroughOverlay/>
     </>
   );
 }

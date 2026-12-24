@@ -60,6 +60,9 @@ export interface Prop {
   visible: boolean;
   explorable: boolean;
   clueText: string;
+  clueImage?: string;
+  /** Visible rectangle in source pixels for a clue taken from a larger page. */
+  clueFrame?: { left: number; top: number; width: number; height: number; sourceWidth: number };
   grantedItemIds: Id[];
   targetRoomId?: Id;
   wallMount?: {side:'left'|'right'|'back'|'front';offset:number;hinge:'left'|'right';swing:'in'|'out';maxAngle:number;frameMaterial?:string;leafMaterial?:string};
@@ -150,7 +153,7 @@ export type AnswerConfig =
   | { type: "number"; answer: string; length?:number }
   | { type: "text"; answer: string; ignoreCase: boolean; trim?:boolean; maxLength?:number }
   | { type: "items"; itemIds: Id[]; ordered?:boolean; consume?:boolean }
-  | { type: "sequence"; options: { id: Id; label: string }[]; sequence: Id[]; resetOnError?:boolean }
+  | { type: "sequence"; options: { id: Id; label: string }[]; sequence: Id[]; resetOnError?:boolean; presentation?:"cards" }
   | { type: "key"; keyId:Id; consume?:boolean }
   | { type: "mechanism"; mode:'ALL'|'ANY'; mechanismIds:Id[]; repeatable?:boolean };
 export type Condition = {type:'All';children:Condition[]} | {type:'Any';children:Condition[]} | {type:'HasItem'|'ItemDiscovered'|'ClueRead'|'PuzzleSolved'|'ObjectUnlocked'|'ObjectOpened'|'MechanismActivated'|'RoomVisited'|'RoomUnlocked'|'StoryReached';targetId:Id};

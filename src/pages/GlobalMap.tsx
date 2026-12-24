@@ -133,11 +133,12 @@ export function GlobalMap({
   return (
     <div className="global-map-layout">
       <aside className="editor-panel map-side">
-        <h2>地图构建</h2>
+        <h2>地图构建</h2>{!project.rooms.length&&<p className="muted">还没有房间。选择下方模板创建第一个房间。</p>}
         <p className="muted">
           多个房间组成完整密室。拖动房间调整位置，双击进入内部。
         </p>
         <Select
+          data-tour-id="room-add"
           aria-label="全局新建房间"
           placeholder="＋ 新建房间"
           value={null}

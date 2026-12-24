@@ -12,3 +12,7 @@
 .play-text-scene{height:100%;overflow:auto;padding:130px 32px 190px;color:#f0e9f5;background:radial-gradient(circle at 65% 20%,#3d3448,#211f2a 70%)}.play-text-scene h2{margin:0 0 12px}.play-text-scene p{color:#c9bdd4}.play-text-scene>div{display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px;max-width:900px;margin-top:24px}.play-text-scene .ant-btn{height:auto;min-height:38px;white-space:normal}
 .play-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}.play-settings label{display:grid;gap:6px}.motion-warning{color:#e9bd7a;line-height:1.5}
 .mechanism-status{color:#f0d391;max-width:560px;font-size:12px}
+.play-cards {
+  display: grid;
+  gap: 8px;
+}

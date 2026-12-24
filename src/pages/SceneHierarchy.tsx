@@ -121,7 +121,7 @@ export function SceneHierarchy({
               }}
             />
           ) : (
-            <span className="tree-name">{item.name}</span>
+            <span className="tree-name" data-tour-id={"node-" + item.id}>{item.name}</span>
           )}
           {item.hidden ||
           item.placementType === "inside" ||
@@ -182,6 +182,7 @@ export function SceneHierarchy({
                   className="tree-slot"
                   data-parent-id={item.id}
                   data-slot-id={slot.id}
+                  data-tour-id={"slot-" + item.id + "-" + slot.id}
                   style={{ paddingLeft: 20 + (depth + 1) * 16 }}
                   onDragOver={(e) => {
                     e.preventDefault();

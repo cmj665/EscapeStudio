@@ -80,7 +80,7 @@ export function progress(p: Project) {
   ];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
-export function duplicateProject(p: Project): Project {
+export function duplicateProject(p: Project, idMap?: Map<string,string>): Project {
   const copy = structuredClone(p);
   const ids = new Map<string, string>([[p.id, uid()]]);
   for (const list of [
@@ -96,7 +96,8 @@ export function duplicateProject(p: Project): Project {
   for (const puzzle of p.puzzles)
     if (puzzle.answerConfig.type === "sequence")
       for (const option of puzzle.answerConfig.options)
-        ids.set(option.id, uid());
+        if (!ids.has(option.id)) ids.set(option.id, uid());
+  if (idMap) for (const [oldId,newId] of ids) idMap.set(oldId,newId);
   const refs = new Set([
     "id",
     "projectId",
@@ -118,10 +119,13 @@ export function duplicateProject(p: Project): Project {
     "entityId",
     "targetId",
     "source",
+    "sourceId",
     "target",
   ]);
   const arrays = new Set(["grantedItemIds", "itemIds", "sequence", "mechanismIds"]);
   function walk(v: unknown, key = ""): unknown {
+    // Asset and slot identifiers are scoped to their owning project/asset.
+    if (["assets", "storageSlots", "defaultSlots"].includes(key)) return v;
     if (typeof v === "string")
       return refs.has(key) || arrays.has(key) ? (ids.get(v) ?? v) : v;
     if (Array.isArray(v)) return v.map((x) => walk(x, key));
