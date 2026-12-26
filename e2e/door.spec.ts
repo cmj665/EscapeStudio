@@ -3,7 +3,8 @@ import {test,expect} from '@playwright/test';
 test('新门吸附外围墙，门洞属性与墙厚保存恢复',async({page})=>{
  await page.goto('/projects');await page.getByRole('button',{name:'创建密室项目'}).click();
  await page.getByRole('link',{name:'空间设计'}).click();await page.getByRole('button',{name:'开始设计'}).click();
- await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('空白房间',{exact:true}).last().click();
+ await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('自定义房间',{exact:true}).last().click();
+ await page.getByRole("button", { name: "确认创建" }).click();
  await page.getByRole('button',{name:'单房间编辑'}).click();
  await page.getByLabel('墙体厚度').fill('0.28');
  await page.getByRole('button',{name:'添加普通门'}).click();

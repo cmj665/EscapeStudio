@@ -1,3 +1,4 @@
+import { themeLabel } from "./projects";
 import { eventLabels } from "./reportLabels";
 import { panelPoses, usesCover } from "./hiddenDoor";
 import type { Project } from "./types";
@@ -127,9 +128,7 @@ export function designDocument(p: Project) {
           [
             [
               "主题",
-              p.settings.theme === "自定义"
-                ? p.settings.customTheme
-                : p.settings.theme,
+              themeLabel(p.settings),
             ],
             ["预计时长", p.settings.duration + " 分钟"],
             ["创建", date(p.createdAt)],

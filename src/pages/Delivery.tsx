@@ -1,3 +1,4 @@
+import { themeLabel } from "../domain/projects";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -479,7 +480,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             )}
             <strong>{preview.project.name || "未命名项目"}</strong>
             <p>
-              主题 {preview.project.settings.theme} · 房间{" "}
+              主题 {themeLabel(preview.project.settings)} · 房间{" "}
               {preview.project.rooms.length} · 道具{" "}
               {preview.project.props.length} · 谜题{" "}
               {preview.project.puzzles.length} · 机关{" "}

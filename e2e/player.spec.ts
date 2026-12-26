@@ -75,12 +75,13 @@ test('正常出生点行走接近保险箱并直接尝试密码',async({page})=>
 test('不同配置的空白项目使用同一玩家场景入口',async({page})=>{
  await page.goto('/projects');await page.getByRole('button',{name:'创建密室项目'}).click();
  await page.getByRole('link',{name:'空间设计'}).click();await page.getByRole('button',{name:'开始设计'}).click();
- await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('空白房间',{exact:true}).last().click();
+ await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('自定义房间',{exact:true}).last().click();
+ await page.getByRole("button", { name: "确认创建" }).click();
  await page.getByRole('link',{name:'玩家测试'}).click();
  await expect(page.getByText(/尚未配置通关效果/)).toBeVisible();
  await page.getByRole('button',{name:'开始玩家测试'}).click();
  await expect(page.locator('.player-canvas')).toBeVisible();
- await expect(page.getByText('空白房间 · 00:00')).toBeVisible();
+ await expect(page.getByText('自定义房间 · 00:00')).toBeVisible();
 });
 
 test('无 WebGL 时同一玩家入口提供可访问列表测试',async({page})=>{

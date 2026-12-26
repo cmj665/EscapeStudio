@@ -3,7 +3,8 @@ import {test,expect} from '@playwright/test';
 test('运动目标 B 与初始布局 A 分离，预览和刷新保持配置',async({page})=>{
  await page.goto('/projects');await page.getByRole('button',{name:'创建密室项目'}).click();
  await page.getByRole('link',{name:'空间设计'}).click();await page.getByRole('button',{name:'开始设计'}).click();
- await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('空白房间',{exact:true}).last().click();
+ await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('自定义房间',{exact:true}).last().click();
+ await page.getByRole("button", { name: "确认创建" }).click();
  await page.getByRole('button',{name:'单房间编辑'}).click();await page.getByRole('button',{name:'3D 编辑'}).click();
  await page.getByRole('button',{name:'添加床',exact:true}).click();
  const original=await page.getByLabel('X 坐标（米）').inputValue();
@@ -30,7 +31,8 @@ test('运动目标 B 与初始布局 A 分离，预览和刷新保持配置',asy
 test('在三维画布拖动目标 B 只更新运动配置',async({page})=>{
  await page.goto('/projects');await page.getByRole('button',{name:'创建密室项目'}).click();
  await page.getByRole('link',{name:'空间设计'}).click();await page.getByRole('button',{name:'开始设计'}).click();
- await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('空白房间',{exact:true}).last().click();
+ await page.getByRole('combobox',{name:'全局新建房间'}).click();await page.getByText('自定义房间',{exact:true}).last().click();
+ await page.getByRole("button", { name: "确认创建" }).click();
  await page.getByRole('button',{name:'单房间编辑'}).click();await page.getByRole('button',{name:'3D 编辑'}).click();
  await page.getByRole('button',{name:'添加床',exact:true}).click();
  const initialX=await page.getByLabel('X 坐标（米）').inputValue(),initialZ=await page.getByLabel('Z 坐标（米）').inputValue();

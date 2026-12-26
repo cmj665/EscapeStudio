@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { Button, Input, Tag } from "antd";
 import type { Project, Prop } from "../domain/types";
-import { assets } from "../domain/scene";
+import { FolderOutlined, FileOutlined, FolderOpenOutlined } from "@ant-design/icons";
 import { childrenOf, descendants } from "../domain/hierarchy";
 import "../styles/hierarchy.css";
+function guides(depth: number) {
+  return Array.from({length: depth}, (_, index) => {
+    const x = 17 + index * 16;
+    return `linear-gradient(90deg, transparent ${x}px, #a497b775 ${x}px ${x + 1}px, transparent ${x + 1}px)`;
+  }).join(", ");
+}
+
 export function SceneHierarchy({
   project,
   roomId,
@@ -49,7 +56,7 @@ export function SceneHierarchy({
     project.props.filter((x) => x.roomId === id && !x.parentId);
   const node = (item: Prop, depth = 0): React.ReactNode => {
     const children = childrenOf(project, item.id),
-      asset = assets.find((a) => a.id === item.assetId),
+      asset = project.assets.find((a) => a.id === item.assetId),
       matches =
         !query ||
         item.name.toLowerCase().includes(query.toLowerCase()) ||
@@ -62,7 +69,7 @@ export function SceneHierarchy({
         <div
           className={`tree-node ${selectedId === item.id ? "selected" : ""} ${hover === item.id ? "drop-target" : ""}`}
           data-instance-id={item.id}
-          style={{ paddingLeft: 8 + depth * 16 }}
+          style={{ paddingLeft: 8 + depth * 16, backgroundImage: guides(depth) }}
           draggable
           onPointerDown={() => setDraggingId(item.id)}
           onDragStart={(e) => {
@@ -101,7 +108,11 @@ export function SceneHierarchy({
           >
             {children.length ? (collapsed.has(item.id) ? "▸" : "▾") : "·"}
           </button>
-          <span className="tree-glyph">{asset?.preview ?? "▣"}</span>
+          <span className="tree-glyph">
+            {asset?.canContain || item.storageSlots?.length || children.length
+              ? collapsed.has(item.id) ? <FolderOutlined/> : <FolderOpenOutlined/>
+              : <FileOutlined/>}
+          </span>
           {editing === item.id ? (
             <Input
               size="small"
@@ -179,14 +190,14 @@ export function SceneHierarchy({
             {item.storageSlots?.map((slot) => (
               <div key={slot.id}>
                 <div
-                  className="tree-slot"
+                  className={hover === slot.id ? "tree-slot drop-target" : "tree-slot"}
                   data-parent-id={item.id}
                   data-slot-id={slot.id}
                   data-tour-id={"slot-" + item.id + "-" + slot.id}
-                  style={{ paddingLeft: 20 + (depth + 1) * 16 }}
+                  style={{ paddingLeft: 20 + (depth + 1) * 16, backgroundImage: guides(depth + 1) }}
                   onDragOver={(e) => {
                     e.preventDefault();
-                    setHover(item.id);
+                    setHover(slot.id);
                   }}
                   onDragLeave={() => setHover(undefined)}
                   onDrop={(e) => {
@@ -202,7 +213,7 @@ export function SceneHierarchy({
                     else if (assetId) onDropAsset(assetId, item.id, slot.id);
                   }}
                 >
-                  ⌗ {slot.name}{" "}
+                  <FolderOpenOutlined/> {slot.name}{" "}
                   <small>
                     {children.filter((x) => x.slotId === slot.id).length}/
                     {slot.capacity}
@@ -235,14 +246,16 @@ export function SceneHierarchy({
         {project.rooms.map((room) => (
           <div key={room.id}>
             <div
-              className={`tree-room ${room.id === roomId ? "current" : ""}`}
-              onDragOver={(e) => e.preventDefault()}
+              className={`tree-room ${room.id === roomId ? "current" : ""} ${hover === room.id ? "drop-target" : ""}`}
+              onDragOver={e => { e.preventDefault(); setHover(room.id); }}
+              onDragLeave={() => setHover(undefined)}
               onDrop={(e) => {
                 e.preventDefault();
                 const id = e.dataTransfer.getData("instanceId")
                   ? (draggingId ?? e.dataTransfer.getData("instanceId"))
                   : "";
                 setDraggingId(undefined);
+                setHover(undefined);
                 if (id) onDropItem(id, undefined, room.id);
               }}
             >

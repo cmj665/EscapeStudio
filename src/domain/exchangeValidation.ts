@@ -320,6 +320,7 @@ export function validateExchangeProject(value: unknown): Project {
   for (const e of typed.edges) {
     str(e.source, "边起点");
     str(e.target, "边终点");
+    if (e.excerpt !== undefined) str(e.excerpt, "线索摘录");
     if (e.kind) one(e.kind, ["hint", "prerequisite", "trigger"], "边类型");
   }
   for (const c of typed.chapters) {
@@ -337,6 +338,14 @@ export function validateExchangeProject(value: unknown): Project {
     str(a.name, "素材名称");
     str(a.fallbackGeometry, "素材几何");
     bounds(a.defaultBounds, "素材尺寸");
+    if (a.geometry !== undefined) {
+      const geometry = obj(a.geometry, "自定义几何");
+      one(geometry.shape, ["box", "cylinder", "sphere"], "形状");
+      one(geometry.material, ["wood", "metal", "plastic"], "材质");
+      bool(geometry.pickup, "可拾取");
+      if (typeof geometry.color !== "string" || !/^#[0-9a-f]{6}$/i.test(geometry.color))
+        throw Error("自定义颜色无效");
+    }
     if (a.defaultSlots) slots(a.defaultSlots, "默认槽位");
     if (a.modelUrl !== undefined) str(a.modelUrl, "模型地址");
     if (a.preview !== undefined) str(a.preview, "素材预览");

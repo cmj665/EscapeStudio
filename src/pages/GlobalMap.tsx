@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   App,
   Button,
@@ -37,6 +37,30 @@ export function GlobalMap({
 }) {
   const { message } = App.useApp(),
     stage = useRef<Konva.Stage>(null);
+  const shell = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({width: 1150, height: 720});
+  const [drawing, setDrawing] = useState(false);
+  const [first, setFirst] = useState<string>();
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const {width, height} = entry.contentRect;
+      setSize({width, height});
+    });
+    observer.observe(shell.current!);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!drawing) return;
+    const cancel = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawing(false);
+        setFirst(undefined);
+      }
+    };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [drawing]);
   const [selected, setSelected] = useState(project.rooms[0]?.id),
     [selectedLink, setSelectedLink] = useState<string>(),
     [source, setSource] = useState<string>(),
@@ -75,9 +99,16 @@ export function GlobalMap({
     }));
     setFeedback("房间位置与尺寸已更新");
   };
-  const addLink = () => {
-    const result = createConnection(project, source ?? "", target ?? "", kind);
+  const addLink = (from = source, to = target) => {
+    if (!from || !to) {
+      setMissing(true);
+      return;
+    }
+    const result = createConnection(project, from, to, kind);
     if (!result.prop) return warn(result.error ?? "无法连接房间");
+    setMissing(false);
+    setFirst(undefined);
+    setDrawing(false);
     const prop = result.prop;
     commit((p) => ({ ...p, props: [...p.props, prop] }));
     setSelectedLink(prop.id);
@@ -146,10 +177,17 @@ export function GlobalMap({
           onChange={onAdd}
         />
         <h3>创建连接</h3>
+        <Button block type={drawing ? "primary" : "default"} onClick={() => {
+          setDrawing(!drawing);
+          setFirst(undefined);
+          setMissing(false);
+        }}>{drawing ? "取消连线" : "在地图上连线"}</Button>
+        {drawing && <p role="status">{first ? "点击目标房间的连接点" : "点击起始房间的连接点"}</p>}
         <label>
           起始房间
           <Select
             aria-label="连接起始房间"
+            status={missing && !source ? "error" : undefined}
             value={source}
             options={project.rooms.map((r) => ({ value: r.id, label: r.name }))}
             onChange={setSource}
@@ -159,6 +197,7 @@ export function GlobalMap({
           目标房间
           <Select
             aria-label="连接目标房间"
+            status={missing && !target ? "error" : undefined}
             value={target}
             options={project.rooms.map((r) => ({ value: r.id, label: r.name }))}
             onChange={setTarget}
@@ -171,6 +210,7 @@ export function GlobalMap({
             value={kind}
             options={[
               "door",
+              "passwordDoor",
               "secretDoor",
               "hiddenEntrance",
               "passage",
@@ -178,12 +218,13 @@ export function GlobalMap({
               "stairs",
             ].map((id) => ({
               value: id,
-              label: assets.find((a) => a.id === id)?.name,
+              label: id === "door" ? "普通门" : id === "passwordDoor" ? "密码门" : assets.find((a) => a.id === id)?.name,
             }))}
-            onChange={setKind}
+            onChange={value => { setKind(value); setFirst(undefined); }}
           />
         </label>
-        <Button type="primary" block onClick={addLink}>
+        {missing && (!source || !target) && <p className="field-error" role="alert">请选择起始房间和目标房间</p>}
+        <Button type="primary" block onClick={() => addLink()}>
           ＋ 添加房间连接
         </Button>
         <h3>已有连接</h3>
@@ -232,11 +273,15 @@ export function GlobalMap({
             视角复位
           </Button>
         </div>
-        <div className="stage-shell map-stage">
+        <div ref={shell} className="stage-shell map-stage">
           <Stage
             ref={stage}
-            width={1150}
-            height={720}
+            {...size}
+            {...pan}
+            draggable
+            onDragEnd={e => {
+              if (e.target === e.currentTarget) setPan(e.target.position());
+            }}
             onWheel={(e) => {
               e.evt.preventDefault();
               setZoom((x) =>
@@ -247,15 +292,8 @@ export function GlobalMap({
               );
             }}
           >
-            <Layer
-              x={pan.x}
-              y={pan.y}
-              draggable
-              onDragEnd={(e) => {
-                if (e.target === e.currentTarget)
-                  setPan({ x: e.target.x(), y: e.target.y() });
-              }}
-            >
+            <Layer>
+              <Group listening={false}>
               {Array.from({ length: 65 }, (_, i) => (
                 <Line
                   key={`gridX${i}`}
@@ -270,6 +308,7 @@ export function GlobalMap({
                   stroke="#ffffff0b"
                 />
               ))}
+              </Group>
               {links.map((x) => {
                 const a = project.rooms.find((r) => r.id === x.roomId),
                   b = project.rooms.find((r) => r.id === x.targetRoomId);
@@ -308,12 +347,12 @@ export function GlobalMap({
                   key={r.id}
                   x={origin(r).x * scale}
                   y={origin(r).z * scale}
-                  draggable
+                  draggable={!drawing}
                   onClick={() => {
                     setSelected(r.id);
                     setSelectedLink(undefined);
                   }}
-                  onDblClick={() => onEnter(r.id)}
+                  onDblClick={() => !drawing && onEnter(r.id)}
                   onDragMove={(e) => {
                     const candidate = {
                       ...r,
@@ -377,6 +416,20 @@ export function GlobalMap({
                       fontSize={12}
                     />
                   )}
+                  {drawing && <Circle
+                    x={first ? 0 : r.width * scale}
+                    y={r.depth * scale / 2}
+                    radius={10}
+                    hitStrokeWidth={16}
+                    stroke="white"
+                    strokeWidth={2}
+                    fill={first === r.id ? "#74dbb8" : "#ffbd57"}
+                    onClick={e => {
+                      e.cancelBubble = true;
+                      if (!first || first === r.id) setFirst(first ? undefined : r.id);
+                      else addLink(first, r.id);
+                    }}
+                  />}
                 </Group>
               ))}
             </Layer>

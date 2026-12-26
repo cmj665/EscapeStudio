@@ -13,6 +13,7 @@ import {
   DeleteOutlined,
 } from "@ant-design/icons";
 import {
+  themeLabel,
   createProject,
   duplicateProject,
   progress,
@@ -37,7 +38,7 @@ export function Projects() {
     nav(`/projects/${p.id}/settings`);
   };
   const projects = s.projects.filter((p) =>
-    `${p.name} ${p.settings.theme}`.toLowerCase().includes(query.toLowerCase()),
+    `${p.name} ${themeLabel(p.settings)}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
     <div className="projects">
@@ -124,9 +125,7 @@ export function Projects() {
                 >
                   {!p.cover && <span>◈</span>}
                   <Tag>
-                    {p.settings.theme === "自定义"
-                      ? p.settings.customTheme
-                      : p.settings.theme}
+                    {themeLabel(p.settings)}
                   </Tag>
                 </div>
                 <div className="card-body">

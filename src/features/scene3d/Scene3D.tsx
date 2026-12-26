@@ -11,7 +11,7 @@ import {connectionKinds,origin} from '../../domain/map';
 import {corridors} from '../../domain/corridors';
 import {roomAtWorld,worldPosition,worldToRoom,wallCuts,wallThickness,doorMountedProp,isOpening} from './sceneMath';
 import {transformError} from './sceneMath';
-import {AssetModel,ProceduralModel} from './Models';
+import {AssetModel} from './Models';
 import './scene3d.css';
 
 const EditPose=createContext<{draft?:{id:string;transform:Prop['transform']};reference?:Project;previewing?:boolean}>({});
@@ -135,7 +135,7 @@ export default function Scene3D({project,roomId,selectedId,xray,dragAsset,onSele
     <EditPose.Provider value={{draft:poseDraft,reference:referenceProject,previewing}}>{visibleRooms.map(room=>{const at=origin(room);return <group key={room.id} position={[at.x,0,at.z]}><RoomShell project={project} room={room} hideWalls={!walls} cutaway={cutaway} shadows={shadows}/>{project.props.filter(p=>p.roomId===room.id&&!p.parentId).map(prop=><ModelNode key={prop.id} project={project} prop={prop} selectedId={selectedId} xray={xray} openContainers={opened} setOpenContainers={toggleOpen} mode={mode} space={space} snapping={snapping} containerView={containerView} shellOpacity={shellOpacity} onSelect={onSelect} onPreview={onPreview} onCommit={onCommit} onMoveExisting={onMoveExisting} projectPointer={projectPointer} setDragging={setDragging} onFeedback={setDragFeedback} onModelError={onModelError}/>)}</group>})}
     {selectedId&&(()=>{const selected=project.props.find(prop=>prop.id===selectedId);if(!selected)return null;const at=worldPosition(project,selected);return <Html center position={[at.x,at.y+selected.bounds.height*.5,at.z]} className="scene3d-object-label" style={{pointerEvents:'none'}}><span data-instance-label={selected.id}>{selected.name}</span></Html>})()}
     {all&&<ConnectionBridges project={project}/>}
-    {ghost&&(()=>{const asset=project.assets.find(a=>a.id===ghost.assetId),room=project.rooms.find(r=>r.id===ghost.hit.roomId)??currentRoom;if(!asset||!room)return null;const local=worldToRoom(room,ghost.hit.point),prop:Prop={id:'ghost',roomId:room.id,assetId:asset.id,type:asset.category,name:asset.name,bounds:asset.defaultBounds,transform:{position:{x:local.x,y:0,z:local.z},yaw:0,scale:{x:1,y:1,z:1}},placementType:'floor',description:'',visible:true,explorable:false,clueText:'',grantedItemIds:[]};return <group position={[ghost.hit.point.x,ghost.hit.point.y+.02,ghost.hit.point.z]}><group><ProceduralModel prop={prop} xray/></group></group>})()}
+    {ghost&&(()=>{const asset=project.assets.find(a=>a.id===ghost.assetId),room=project.rooms.find(r=>r.id===ghost.hit.roomId)??currentRoom;if(!asset||!room)return null;const local=worldToRoom(room,ghost.hit.point),prop:Prop={id:'ghost',roomId:room.id,assetId:asset.id,type:asset.category,name:asset.name,bounds:asset.defaultBounds,transform:{position:{x:local.x,y:0,z:local.z},yaw:0,scale:{x:1,y:1,z:1}},placementType:'floor',description:'',visible:true,explorable:false,clueText:'',grantedItemIds:[]};return <group position={[ghost.hit.point.x,ghost.hit.point.y+.02,ghost.hit.point.z]}><group><AssetModel asset={asset} prop={prop} xray shellOpacity={.65}/></group></group>})()}
    </EditPose.Provider></Canvas>
   </div><div className="scene3d-status">{dragFeedback||'G 直接拖动对象 · V 选择 · W 三轴移动 / E 旋转 / R 缩放 · Esc 取消拖动。释放后保存一条历史记录。'}</div>
  </div>;

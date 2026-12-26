@@ -59,7 +59,7 @@ const logic: Step[] = [
     page: "logic",
     selector: ".logic-editor",
     title: "条件与完成效果",
-    body: "在前置条件中选择 All（AND）或 Any（OR）；添加实际道具条件及完成效果，关系图可查看依赖。请先创建或选中谜题。",
+    body: "在前置条件中选择 All（AND）或 Any（OR）；添加实际道具条件及完成效果，在房间通关逻辑中查看线索和解锁对象。请先创建或选中谜题。",
   },
 ];
 const mechanism: Step[] = [

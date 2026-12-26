@@ -12,9 +12,10 @@ import {
   Tag,
 } from "antd";
 import type { Project, Settings } from "../domain/types";
-import { validateSettings } from "../domain/projects";
+import { themeLabel, validateSettings } from "../domain/projects";
 import { useEffect } from "react";
 import { useLearning } from "../store/useLearning";
+import { useHistory, editableTarget } from "../store/useHistory";
 import { useWorkspace } from "../store/useWorkspace";
 const themes = ["悬疑", "恐怖", "科幻", "奇幻", "历史", "自定义"];
 export function SettingsPage() {
@@ -24,11 +25,23 @@ export function SettingsPage() {
   const store = useWorkspace();
   const p = store.projects.find((x) => x.id === id)!;
   const s = p.settings;
+  const selected = s.theme.split("、").filter(Boolean);
+  const history = useHistory();
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (editableTarget(e.target) || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+      e.preventDefault();
+      if (e.shiftKey) history.redo(p.id);
+      else history.undo(p.id);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [history, p.id]);
   const errors = validateSettings(p);
   const nav = useNavigate();
   const { message } = App.useApp();
   const patch = (v: Partial<Project>) =>
-    store.put({ ...p, ...v, updatedAt: new Date().toISOString() });
+    history.commit(p.id, current => ({ ...current, ...v }));
   const field = <K extends keyof Settings>(k: K, v: Settings[K]) =>
     patch({ settings: { ...s, [k]: v } });
   const number = (
@@ -54,9 +67,9 @@ export function SettingsPage() {
   const finish = async () => {
     const first = Object.keys(errors)[0];
     if (first) {
-      document.getElementById(first)?.focus();
-      document
-        .getElementById(first)
+      const target = document.getElementById(first) ?? document.querySelector<HTMLElement>('[data-field="theme"] button');
+      target?.focus();
+      target
         ?.scrollIntoView({ block: "center", behavior: "smooth" });
       message.error("请先修正表单中的错误；草稿仍会保存。");
       return;
@@ -96,16 +109,18 @@ export function SettingsPage() {
                 onChange={(e) => patch({ name: e.target.value })}
               />
             </Field>
-            <Field name="theme" label="主题类型 *">
+            <Field name="theme" label="主题类型 *（可多选）" error={errors.theme}>
               <div className="theme-grid">
                 {themes.map((t, i) => (
                   <button
                     type="button"
-                    className={`theme-option ${s.theme === t ? "selected" : ""}`}
-                    aria-pressed={s.theme === t}
+                    className={`theme-option ${selected.includes(t) ? "selected" : ""}`}
+                    aria-pressed={selected.includes(t)}
                     key={t}
                     onClick={() => {
-                      field("theme", t);
+                      field("theme", (selected.includes(t)
+                        ? selected.filter(value => value !== t)
+                        : [...selected, t]).join("、"));
                       useLearning.getState().recordWalkthrough(p.id, "theme", t);
                     }}
                   >
@@ -115,7 +130,7 @@ export function SettingsPage() {
                 ))}
               </div>
             </Field>
-            {s.theme === "自定义" && (
+            {selected.includes("自定义") && (
               <Field
                 name="customTheme"
                 label="自定义主题 *"
@@ -259,9 +274,6 @@ export function SettingsPage() {
               {number("area", "场地面积（平方米）*")}
               {number("budget", "道具预算（元）*")}
             </div>
-            <p className="muted">
-              计划房间数为 1–6 个，仅用于规划，不会自动增删房间。
-            </p>
           </section>
           <section className="panel" id="section-3">
             <h2>
@@ -295,7 +307,7 @@ export function SettingsPage() {
                 </Field>
               </div>
             )}
-            {(s.theme === "恐怖" || s.horror >= 3) && (
+            {(selected.includes("恐怖") || s.horror >= 3) && (
               <Field label="恐怖元素">
                 <Checkbox.Group
                   options={["黑暗", "音效", "突然惊吓", "追逐"]}
@@ -324,7 +336,7 @@ export function SettingsPage() {
           <div className="eyebrow">LIVE BRIEF</div>
           <h2>你的密室构想</h2>
           <Tag>
-            {s.theme === "自定义" ? s.customTheme || "自定义主题" : s.theme}
+            {themeLabel(s)}
           </Tag>
           <h3>{p.name || "等待命名的故事"}</h3>
           <p>{s.summary || "每一个细节，都将成为故事的一部分。"}</p>
@@ -384,7 +396,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="field" data-field={name} data-tour-id={name ? "settings-" + name : undefined}>
+    <div className={error ? "field invalid" : "field"} data-field={name} data-tour-id={name ? "settings-" + name : undefined}>
       <label htmlFor={name}>{label}</label>
       {children}
       {error && (

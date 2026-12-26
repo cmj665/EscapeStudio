@@ -20,7 +20,6 @@ import { useLearning } from "../store/useLearning";
 import { useWorkspace } from "../store/useWorkspace";
 import { editableTarget, useHistory } from "../store/useHistory";
 import {
-  assets,
   makeProp,
   makeRoom,
   referencesToProp,
@@ -36,6 +35,7 @@ import {
   worldToScreen,
 } from "../domain/geometry";
 import { uid } from "../domain/projects";
+import { CustomAsset } from "./CustomAsset";
 import { GlobalMap } from "./GlobalMap";
 import { mapIssues, overlapRoom, origin } from "../domain/map";
 import { setRelation, type PropRelation } from "../domain/relations";
@@ -83,6 +83,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
     p = useWorkspace((s) => s.projects.find((x) => x.id === id))!,
     history = useHistory(),
     { message } = App.useApp();
+  const assets = p.assets;
   const [initial3D]=useState(()=>initialView==='3d'&&canRender3D());
   const [roomId, setRoomId] = useState<string|undefined>(locationParams.get('room')??undefined),
     [view, setView] = useState<"map" | "room">(initialView==='3d' ? 'room' : 'map'),
@@ -192,7 +193,8 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
     );
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if (editableTarget(e.target)) return;
+      if (e.defaultPrevented || document.querySelector(".ant-modal-wrap:not([style*=none])")) return;
+      if (editableTarget(e.target) && !((e.target as HTMLElement).closest(".ant-select") && !(e.target as HTMLInputElement).value)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) history.redo(id);
@@ -222,9 +224,13 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
       record(guided.startsWith("annex") ? "annex-draft" : "study-draft");
       return;
     }
-    createRoom(makeRoom(id, index));
+    editRoomDraft(makeRoom(id, index));
   };
   const createRoom = (r: Room) => {
+    const name = r.name.trim();
+    let suffix = 1;
+    r.name = name;
+    while (p.rooms.some(room => room.name === r.name)) r.name = name + "（" + suffix++ + "）";
     let slot = 0;
     while (slot < 100) {
       r.origin = { x: (slot % 4) * 13, z: Math.floor(slot / 4) * 12 };
@@ -1000,6 +1006,11 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
               </div>
               {assetLibraryOpen && (
                 <>
+                  <CustomAsset onSave={asset => {
+                    commit(current => ({...current, assets: [asset, ...current.assets]}));
+                    setCategory("全部");
+                    setSearch(asset.name);
+                  }}/>
                   {!!recentAssets.length && (
                     <div className="recent-assets">
                       <small>最近使用</small>
@@ -1042,7 +1053,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                       .filter(
                         (a) =>
                           (category === "全部" || a.category === category) &&
-                          a.name.includes(search),
+                          a.name.toLowerCase().includes(search.trim().toLowerCase()),
                       )
                       .map((a) => (
                         <div
@@ -1220,6 +1231,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                       fontSize={12}
                     />
                     {canvasProps.map((item) => {
+                      const geometry = assets.find(a => a.id === item.assetId)?.geometry;
                       const size = footprint(item),
                         selected = item.id === propId,
                         pos = worldToScreen(
@@ -1291,16 +1303,26 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                             }
                           }}
                         >
-                          <Rect
+                          {geometry && geometry.shape !== "box" ? (
+                            <Circle
+                              radius={1}
+                              scaleX={size.width * scale / 2}
+                              scaleY={size.depth * scale / 2}
+                              strokeScaleEnabled={false}
+                              fill={geometry.color}
+                              stroke={selected ? "#f3dc9e" : "#d7c6e0"}
+                              strokeWidth={selected ? 3 : 1}
+                            />
+                          ) : <Rect
                             x={(-size.width * scale) / 2}
                             y={(-size.depth * scale) / 2}
                             width={size.width * scale}
                             height={size.depth * scale}
-                            fill={colors[item.type] ?? "#8271a0"}
+                            fill={geometry?.color ?? colors[item.type] ?? "#8271a0"}
                             stroke={selected ? "#f3dc9e" : "#d7c6e0"}
                             strokeWidth={selected ? 3 : 1}
                             cornerRadius={4}
-                          />
+                          />}
                           {selected &&
                             [
                               [-1, -1],
@@ -2192,6 +2214,9 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
       <Modal
         open={!!roomDraft}
         title="配置新房间"
+        afterOpenChange={open => {
+          if (open) document.querySelector<HTMLInputElement>(".coach-room-name input")?.select();
+        }}
         onCancel={() => editRoomDraft()}
         okText="确认创建"
         okButtonProps={{ disabled: !validName || !validSize, ...{ "data-tour-id": "room-confirm" } }}
@@ -2203,8 +2228,9 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
         }}
       >
         {roomDraft && <>
-          <label className="coach-room-name" data-tour-id="room-name">房间名称
-            <Input aria-label="新房间名称" value={roomDraft.name} onChange={e => editRoomDraft({ ...roomDraft, name: e.target.value })} />
+          <label className="coach-room-name" data-tour-id="room-name">房间名称 *
+            <Input status={validName ? undefined : "error"} aria-label="新房间名称" value={roomDraft.name} onChange={e => editRoomDraft({ ...roomDraft, name: e.target.value })} />
+            {!validName && <div role="alert" className="field-error">请填写房间名称</div>}
           </label>
           <fieldset data-tour-id="room-size">
             <legend>房间尺寸（米）</legend>
@@ -2212,10 +2238,11 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
               {(["width", "depth", "height"] as const).map((key, i) => <label key={key}>
                 {["长度 X", "纵深 Z", "高度 Y"][i]}
                 <InputNumber aria-label={["新房间长度", "新房间纵深", "新房间高度"][i]}
-                  value={roomDraft[key] || null}
+                  status={roomDraft[key] > 0 ? undefined : "error"} value={roomDraft[key] || null}
                   onChange={n => editRoomDraft({ ...roomDraft, [key]: n ?? 0 })}/>
               </label>)}
             </div>
+            {!validSize && <div role="alert" className="field-error">请填写大于零的房间尺寸</div>}
           </fieldset>
         </>}
       </Modal>

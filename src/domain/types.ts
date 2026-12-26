@@ -100,6 +100,12 @@ export interface Prop {
   readable?: boolean;
 }
 export interface Asset {
+  geometry?: {
+    shape: "box" | "cylinder" | "sphere";
+    color: string;
+    material: "wood" | "metal" | "plastic";
+    pickup: boolean;
+  };
   id: Id;
   name: string;
   category: string;
@@ -192,6 +198,7 @@ export interface FlowEdge {
   id: Id;
   source: Id;
   target: Id;
+  excerpt?: string;
   /** Missing on legacy projects: interpreted as a nonblocking clue. */
   kind?: "hint" | "prerequisite" | "trigger";
 }

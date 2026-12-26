@@ -1,5 +1,9 @@
 import type { Project } from "./types";
 import { exampleProject, assets } from "./scene";
+export function themeLabel({ theme, customTheme }: Project["settings"]) {
+  return theme.split("、").map(value => value === "自定义" ? customTheme || "自定义主题" : value).join("、");
+}
+
 export const uid = () => crypto.randomUUID();
 export function createProject(example = false): Project {
   const now = new Date().toISOString();
@@ -47,7 +51,8 @@ export function validateSettings(p: Project): Record<string, string> {
   const s = p.settings;
   const e: Record<string, string> = {};
   if (!p.name.trim()) e.name = "请填写密室名称";
-  if (s.theme === "自定义" && !s.customTheme.trim())
+  if (!s.theme.trim()) e.theme = "请至少选择一种主题";
+  if (s.theme.split("、").includes("自定义") && !s.customTheme.trim())
     e.customTheme = "请填写自定义主题";
   for (const k of [
     "minPlayers",
@@ -62,7 +67,7 @@ export function validateSettings(p: Project): Record<string, string> {
   if (s.minPlayers > s.maxPlayers) e.maxPlayers = "最多人数不能小于最少人数";
   if (s.plannedRooms > 6) e.plannedRooms = "计划房间数为 1–6";
   if (!(s.area > 0)) e.area = "面积须大于 0";
-  if (!(s.budget >= 0)) e.budget = "预算不能为负数";
+  if (typeof s.budget !== "number" || !(s.budget >= 0)) e.budget = "预算不能为负数";
   if (!(s.duration >= 15 && s.duration <= 120))
     e.duration = "时长为 15–120 分钟";
   return e;

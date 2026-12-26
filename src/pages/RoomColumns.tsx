@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 const limits = { left: [220, 480], right: [260, 560] } as const;
 type Side = keyof typeof limits;
-const initial = { left: 230, right: 270 };
+const initial = { left: 310, right: 270 };
 const minimumCanvas = 400;
 const gutters = 28;
 
@@ -21,10 +21,12 @@ export function useRoomColumns(enabled: boolean) {
 
   const available = width - gutters - minimumCanvas;
   const threeColumns = available >= limits.left[0] + limits.right[0];
-  const left = Math.max(limits.left[0], Math.min(sizes.left, available - limits.right[0]));
+  const left = threeColumns
+    ? Math.max(limits.left[0], Math.min(sizes.left, available - limits.right[0]))
+    : Math.min(sizes.left, Math.max(220, width - minimumCanvas - 14));
   const right = Math.max(limits.right[0], Math.min(sizes.right, available - left));
   const stacked = width < 634;
-  const canvasWidth = threeColumns ? width - left - right - gutters : stacked ? width : width - 234;
+  const canvasWidth = threeColumns ? width - left - right - gutters : stacked ? width : width - left - 14;
   const style = { "--room-left": left + "px", "--room-right": right + "px" } as CSSProperties;
 
   function divider(side: Side) {

@@ -198,7 +198,7 @@ export const templates = [
   ["秘密档案室", 8, 6, "档案室"],
   ["地下实验室", 9, 7, "实验室"],
   ["废弃仓库", 10, 8, "仓库"],
-  ["空白房间", 6, 6, "通用"],
+  ["自定义房间", 6, 6, "通用"],
 ] as const;
 export function makeRoom(projectId: string, index = 4): Room {
   const [name, width, depth, roomType] = templates[index];
@@ -247,7 +247,7 @@ export function makeProp(
     clueText: "",
     grantedItemIds: [],
     interactive: asset.interaction === "inspect",
-    pickup: asset.category === "线索",
+    pickup: asset.geometry?.pickup ?? asset.category === "线索",
     collision: asset.collision,
     initialState:
       asset.id === "door" ? "关闭" : asset.id === "safe" ? "锁定" : "默认",
@@ -311,7 +311,7 @@ export function normalizeProject(p: Project): Project {
       wallMaterialId: r.wallMaterialId ?? "plaster",
     })),
     props: p.props.map((x) => {
-      const asset = assets.find((a) => a.id === x.assetId);
+      const asset = p.assets?.find(a => a.id === x.assetId) ?? assets.find(a => a.id === x.assetId);
       const parentId = x.parentId ?? x.containedInPropId ?? x.supportPropId;
       const parent = parentId
         ? p.props.find((q) => q.id === parentId)

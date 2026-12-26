@@ -52,6 +52,8 @@
   margin-left: auto;
   margin-right: 6px;
 }
+.tree-room.drop-target,
+.tree-slot.drop-target,
 .tree-node.drop-target {
   outline: 2px dashed #c4a46c;
   background: #665448;
@@ -66,13 +68,14 @@
 }
 .tree-actions {
   display: flex;
-  visibility: hidden;
+  opacity: 0;
   pointer-events: none;
   gap: 1px;
 }
+.tree-node:focus-within .tree-actions,
 .tree-node:hover .tree-actions,
 .tree-node.selected .tree-actions {
-  visibility: visible;
+  opacity: 1;
   pointer-events: auto;
 }
 .tree-node .ant-tag {

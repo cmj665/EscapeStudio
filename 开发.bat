@@ -11,7 +11,8 @@ set "NPM=%~dp0runtime\node_modules\npm\bin\npm-cli.js"
 if not exist "%NODE%" (
     set "NODE=node"
     set "NPM="
-    where npm.cmd >nul 2>&1 || goto failed
+    where node.exe >nul 2>&1 || goto missing_node
+    where npm.cmd >nul 2>&1 || goto missing_node
 )
 if exist "%~dp0runtime\node.exe" set "PATH=%~dp0runtime;%PATH%"
 if not exist "node_modules\vite\bin\vite.js" goto install
@@ -38,6 +39,9 @@ copy /y package-lock.json node_modules\.installed-lock.json >nul || goto failed
 echo Keep this window open. Press Ctrl+C to stop.
 "%NODE%" node_modules\vite\bin\vite.js --host 127.0.0.1 --port 5173 --open || goto failed
 exit /b 0
+
+:missing_node
+echo Install Node.js 24 with npm and reopen this window.
 
 :failed
 echo Startup failed. See the error above.

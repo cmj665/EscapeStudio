@@ -71,7 +71,8 @@ test('空房间可从素材库拖入三维场景并创建唯一实例',async({pa
   await page.getByRole('link',{name:'空间设计'}).click();
   await page.getByRole('button',{name:'开始设计'}).click();
   await page.getByRole('combobox',{name:'全局新建房间'}).click();
-  await page.getByText('空白房间',{exact:true}).last().click();
+  await page.getByText('自定义房间',{exact:true}).last().click();
+  await page.getByRole("button", { name: "确认创建" }).click();
   await page.getByRole('button',{name:'单房间编辑'}).click();
   await page.getByRole('button',{name:'3D 编辑'}).click();
   await page.getByRole('button',{name:/顶\s*视/}).click();
@@ -93,7 +94,8 @@ test('鼠标直接拖动床主体并在属性面板保存一次位移',async({pa
   await page.getByRole('link',{name:'空间设计'}).click();
   await page.getByRole('button',{name:'开始设计'}).click();
   await page.getByRole('combobox',{name:'全局新建房间'}).click();
-  await page.getByText('空白房间',{exact:true}).last().click();
+  await page.getByText('自定义房间',{exact:true}).last().click();
+  await page.getByRole("button", { name: "确认创建" }).click();
   await page.getByRole('button',{name:'单房间编辑'}).click();
   await page.getByRole('button',{name:'3D 编辑'}).click();
   await page.getByRole('button',{name:'添加床',exact:true}).click();

@@ -370,8 +370,10 @@ footer {
 .field .ant-select {
   width: 100%;
 }
+.field.invalid label { color: #ff646b; }
+.field.invalid :is(.ant-input, .ant-input-number, .theme-option) { border-color: #ff646b; }
 .field-error {
-  color: #ffafa8;
+  color: #ff777e;
   font-size: 12px;
   margin-top: 7px;
 }

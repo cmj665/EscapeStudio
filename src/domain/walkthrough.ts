@@ -201,7 +201,7 @@ export const walkthroughSteps = [
     "输入自己的主题名称，例如「蒸汽时代」 。",
     fieldValid("customTheme"),
     {
-      when: (c) => c.project.settings.theme === "自定义",
+      when: (c) => c.project.settings.theme.split("、").includes("自定义"),
       verify: fieldValid("customTheme"),
     },
   ),

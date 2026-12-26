@@ -36,6 +36,8 @@ export function createConnection(
   targetId: string,
   kind: string,
 ): { prop?: Prop; error?: string } {
+  const password = kind === "passwordDoor";
+  if (password) kind = "door";
   const source = project.rooms.find((x) => x.id === sourceId),
     target = project.rooms.find((x) => x.id === targetId),
     asset = assets.find((x) => x.id === kind);
@@ -51,7 +53,8 @@ export function createConnection(
       (x) =>
         x.roomId === sourceId &&
         x.targetRoomId === targetId &&
-        x.assetId === kind,
+        x.assetId === kind &&
+        (kind !== "door" || (x.lockType === "数字密码") === password),
     )
   )
     return { error: "这两个房间之间已有同类连接" };
@@ -61,6 +64,11 @@ export function createConnection(
     source.width - asset.defaultBounds.width / 2,
     Math.min(source.depth / 2, source.depth - asset.defaultBounds.depth / 2),
   );
+  if (password) {
+    prop.name = "密码门";
+    prop.lockType = "数字密码";
+    prop.initialState = "锁定";
+  }
   prop.targetRoomId = target.id;
   prop.exitPosition = { x: asset.defaultBounds.width / 2, z: target.depth / 2 };
   prop.hidden = ["secretDoor", "hiddenEntrance", "passage"].includes(kind);

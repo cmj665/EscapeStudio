@@ -1,3 +1,4 @@
+import { themeLabel } from "../domain/projects";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -234,9 +235,7 @@ function Design({ project }: { project: Project }) {
           values={{
             项目名称: project.name,
             主题:
-              project.settings.theme === "自定义"
-                ? project.settings.customTheme
-                : project.settings.theme,
+              themeLabel(project.settings),
             预计游玩时长: project.settings.duration
               ? project.settings.duration + " 分钟"
               : "未配置",
@@ -417,7 +416,7 @@ function Design({ project }: { project: Project }) {
           个。存在替代路径时必要性须结合规则判断。
         </p>
         <Link to={"/projects/" + project.id + "/logic?tab=flow"}>
-          查看谜题关系图
+          查看房间通关逻辑
         </Link>
       </Card>
       <Card title="机关设计摘要">

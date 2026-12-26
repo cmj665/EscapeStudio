@@ -147,7 +147,7 @@ export function validateProject(project:Project) {
     check('flow-ref','谜题逻辑','ERROR','关系配置异常',issue.message,'修正关系节点或引用',{nodeId:edge?.target??issue.entityId});
   }
   const hasGoal=project.nodes.some(n=>n.type==='end'||n.effects?.some(e=>e.type==='CompleteGame'))||project.puzzles.some(q=>q.effects?.some(e=>e.type==='CompleteGame'));
-  check('goal','谜题逻辑','ERROR','缺少通关条件',hasGoal?undefined:'未配置通关效果或结束节点','在谜题关系图配置通关目标',{});
+  check('goal','谜题逻辑','ERROR','缺少通关条件',hasGoal?undefined:'未配置通关效果或结束节点','在谜题管理中添加完成通关效果',{});
   const reachability=analyzeReachability(project);
   const unresolved=project.puzzles.filter(q=>!reachability.puzzles.includes(q.id));
   const status=reachability.status;

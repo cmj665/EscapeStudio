@@ -50,6 +50,17 @@ function GlbModel({url,prop,shellOpacity=1}:{url:string;prop:Prop;shellOpacity?:
  return <group scale={[prop.bounds.width,prop.bounds.height,prop.bounds.depth]}><primitive object={object} scale={scale} position={position} dispose={null}/></group>;
 }
 export function AssetModel({asset,prop,selected,opened,openAmount,xray,shellOpacity,wallDepth,onError}:{asset?:Asset;prop:Prop;selected?:boolean;opened?:boolean;openAmount?:number;xray?:boolean;shellOpacity?:number;wallDepth?:number;onError?:(error:Error)=>void}){
+ if (asset?.geometry) {
+  const {shape, color, material} = asset.geometry;
+  const {width, height, depth} = prop.bounds;
+  return <mesh position={[0,height/2,0]} scale={[width,height,depth]} castShadow receiveShadow>
+   {shape === "sphere" ? <sphereGeometry args={[.5,32,24]}/> :
+    shape === "cylinder" ? <cylinderGeometry args={[.5,.5,1,32]}/> : <boxGeometry/>}
+   <meshStandardMaterial color={color} metalness={material === "metal" ? .75 : 0}
+    roughness={material === "wood" ? .88 : .35} emissive={selected ? "#403026" : "#000000"}
+    transparent={shellOpacity !== undefined && shellOpacity < 1} opacity={shellOpacity ?? 1}/>
+  </mesh>;
+ }
  const fallback=<ProceduralModel prop={prop} selected={selected} opened={opened} openAmount={openAmount} xray={xray} shellOpacity={shellOpacity} wallDepth={wallDepth}/>;
  return asset?.modelUrl?<ModelBoundary fallback={fallback} onError={onError}><Suspense fallback={fallback}><GlbModel url={asset.modelUrl} prop={prop} shellOpacity={shellOpacity}/></Suspense></ModelBoundary>:fallback;
 }

@@ -55,6 +55,7 @@ test("跳过欢迎后不打扰，教学项目真实拖拽及容器数据推进",
   await page.getByRole("link", { name: "空间设计" }).click();
   await page.getByRole("combobox", { name: "全局新建房间" }).click();
   await page.getByText("侦探书房", { exact: true }).last().click();
+  await page.getByRole("button", { name: "确认创建" }).click();
   await expect(lesson.getByText("2/10 已完成", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "单房间编辑" }).click();
   await page.getByRole("button", { name: "收起任务" }).click();
@@ -107,7 +108,8 @@ test("跳过欢迎后不打扰，教学项目真实拖拽及容器数据推进",
   await expect(lesson.getByText("7/10 已完成", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "全局地图" }).click();
   await page.getByRole("combobox", { name: "全局新建房间" }).click();
-  await page.getByText("空白房间", { exact: true }).last().click();
+  await page.getByText("自定义房间", { exact: true }).last().click();
+  await page.getByRole("button", { name: "确认创建" }).click();
   await page.getByRole("button", { name: "单房间编辑" }).click();
   await page.locator(".room-card").filter({ hasText: "侦探书房" }).click();
   const number = async (label: string, value: string) => {
@@ -129,7 +131,7 @@ test("跳过欢迎后不打扰，教学项目真实拖拽及容器数据推进",
   await page.getByText("右墙", { exact: true }).last().click();
   await number("Z 坐标（米）", "3");
   await page.getByLabel("暗门目标房间", { exact: true }).first().click();
-  await page.getByText("空白房间", { exact: true }).last().click();
+  await page.getByText("自定义房间", { exact: true }).last().click();
   await page.getByLabel("入口显现方式", { exact: true }).first().click();
   await page.getByText("书架遮挡", { exact: true }).last().click();
   await page.getByLabel("暗门遮挡物", { exact: true }).first().click();
