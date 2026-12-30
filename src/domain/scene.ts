@@ -576,6 +576,12 @@ export function exampleProject(p: Project): Project {
     puzzle('书房拉杆',rooms[0].id,studyLever.id,{type:'mechanism',mode:'ALL',mechanismIds:[studyLever.id],repeatable:true},[{type:'ShowMessage',message:'拉杆已经拉到底'}]),
     puzzle('实验记录组合',rooms[2].id,chest.id,{type:'items',itemIds:[finalItem.id,chip.id],consume:true},[{type:'AdvanceStory',targetId:chapters[3].id},{type:'CompleteGame'}]),
   ];
+  puzzles[0].hints = ["先看看书桌上的日记。", "挂画附近也许还藏着另一组数字。", "把两处数字按先前后后的顺序拼起来。"];
+  puzzles[1].hints = ["暗门现在还打不开。", "钥匙可能不在明面上。", "先打开已经解锁的容器，再寻找能对上这扇门的钥匙。"];
+  puzzles[2].hints = ["档案室里有需要文字密码的容器。", "留意信件或纸条上的单词。", "密码不区分大小写，按线索原文输入即可。"];
+  puzzles[3].hints = ["三个按钮的顺序很重要。", "按错会重新开始。", "按红、蓝、绿的顺序尝试。"];
+  puzzles[4].hints = ["密道还没有显现。", "转盘需要转到指定刻度。", "先完成按钮顺序，再处理旋转机关。"];
+  puzzles[7].hints = ["终点需要把两件实验物品合在一起。", "碎片在宝箱里，芯片在房间另一侧。", "两件都拿到后再尝试组合。"];
   const node=(type:FlowNode['type'],entityId:string|undefined,i:number,gate:FlowNode['gate']='ALL'):FlowNode=>({id:uid(),projectId:p.id,type,entityId,position:{x:type==='explore'?100:type==='puzzle'?420:type==='end'?930:50,y:80+(type==='explore'?i-1:type==='puzzle'?i-3:0)*145},gate});
   const nodes:FlowNode[]=[node('start',undefined,0),node('explore',diary.id,1),node('explore',props.find(x=>x.assetId==='painting')!.id,2),...puzzles.map((q,i)=>node('puzzle',q.id,i+3)),node('end',undefined,9)];
   const edge=(a:number,b:number):FlowEdge=>({id:uid(),source:nodes[a].id,target:nodes[b].id,kind:'hint'});

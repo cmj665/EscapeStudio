@@ -60,7 +60,7 @@ export interface TestRecord {
   counts: Record<string, number>;
   puzzleStats: Record<
     string,
-    { first?: number; completed?: number; errors: number; itemIds: string[] }
+    { first?: number; completed?: number; errors: number; hints?: number; itemIds: string[] }
   >;
 }
 export type ActionReceipt = {
@@ -198,6 +198,18 @@ export class TestRecorder {
       "puzzle-start",
       "puzzle",
       { puzzleId: id, name: entityName(this.project, id) },
+      now,
+    );
+  }
+  hint(puzzleId: string, level: number, now = Date.now()) {
+    if (this.record.result !== "running") return;
+    const stats = this.puzzle(puzzleId);
+    stats.first ??= now;
+    stats.hints = (stats.hints ?? 0) + 1;
+    this.emit(
+      "hint-used",
+      "puzzle",
+      { puzzleId, name: entityName(this.project, puzzleId), reason: `第${level}级提示` },
       now,
     );
   }

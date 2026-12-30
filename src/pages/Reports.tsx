@@ -641,6 +641,10 @@ function TestDetail({
               render: (_, q) => r.puzzleStats[q.id]?.errors ?? 0,
             },
             {
+              title: "提示次数",
+              render: (_, q) => r.puzzleStats[q.id]?.hints ?? 0,
+            },
+            {
               title: "相关道具",
               render: (_, q) =>
                 r.puzzleStats[q.id]?.itemIds

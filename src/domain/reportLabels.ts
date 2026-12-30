@@ -16,6 +16,7 @@ export const eventLabels: Record<string, string> = {
   "item-use": "使用道具",
   "item-combine": "组合道具",
   "clue-read": "阅读线索",
+  "hint-used": "使用提示",
   "open-request": "请求打开容器",
   "container-open": "实际打开容器",
   "unlock-success": "解锁成功",
