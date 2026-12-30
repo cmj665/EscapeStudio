@@ -102,6 +102,12 @@ export interface Prop {
   bidirectional?: boolean;
   keyAppearance?: string;
   readable?: boolean;
+  /** Spatial interaction for switches: step on a plate, pull a lever, or turn a dial. */
+  mechanismControl?: {
+    mode?: "press" | "step" | "pull" | "turn";
+    targetAngle?: number;
+    tolerance?: number;
+  };
 }
 export interface Asset {
   geometry?: {

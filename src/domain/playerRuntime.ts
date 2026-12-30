@@ -32,7 +32,7 @@ export function playerCanStand(project:Project,state:RunState,room:Room,world:Ve
  const at=origin(room),x=world.x-at.x,z=world.z-at.z;
  if(x<radius||z<radius||x>room.width-radius||z>room.depth-radius)return false;
  for(const prop of project.props){
-  if(animatedDoors&&hasDoorLeaf(prop)||prop.roomId!==room.id||prop.parentId||prop.collision===false||(state.inventoryIds.includes(prop.id)||state.consumedIds?.includes(prop.id))||state.openedIds.includes(prop.id)&&['door','secretDoor','hiddenEntrance','passage','corridor'].includes(prop.assetId))continue;
+  if(animatedDoors&&hasDoorLeaf(prop)||prop.roomId!==room.id||prop.parentId||prop.collision===false||prop.assetId==='pressurePlate'||(state.inventoryIds.includes(prop.id)||state.consumedIds?.includes(prop.id))||state.openedIds.includes(prop.id)&&['door','secretDoor','hiddenEntrance','passage','corridor'].includes(prop.assetId))continue;
   if((state.hiddenOverrides[prop.id]??prop.hidden)&&!state.discoveredIds.includes(prop.id))continue;
   const mounted=doorMountedProp(room,prop),pos=state.positions[prop.id]??roomPose(project,mounted).position,angle=(state.rotations?.[prop.id]??mounted.transform.yaw??0)*Math.PI/180,dx=x-pos.x,dz=z-pos.z;
   const lx=dx*Math.cos(angle)+dz*Math.sin(angle),lz=-dx*Math.sin(angle)+dz*Math.cos(angle);

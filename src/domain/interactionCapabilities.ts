@@ -1,4 +1,5 @@
 import {revealProgress} from './reveal';
+import {mechanismActionLabel} from './spatialMechanism';
 import type {Project,Prop} from './types';
 import type {RunState} from './puzzleEngine';
 
@@ -28,7 +29,7 @@ export function objectCapabilities(project:Project,state:RunState,prop:Prop):Obj
  const cardBoard=project.puzzles.find(q=>q.answerConfig.type==='sequence'&&q.answerConfig.presentation==='cards'&&q.propId===prop.id);
  const card=project.puzzles.some(q=>q.answerConfig.type==='sequence'&&q.answerConfig.presentation==='cards'&&q.answerConfig.sequence.includes(prop.id));
  if(cardBoard)add('Interact','排列事件',state.solvedIds.includes(cardBoard.id)?'已还原时间线':undefined);
- if(!card&&mechanism.has(prop.assetId))add('ActivateMechanism',prop.assetId==='lever'?'拉动':'按下');
+ if(!card&&mechanism.has(prop.assetId))add('ActivateMechanism',mechanismActionLabel(prop));
  if(openings.has(prop.assetId)||prop.storageSlots?.length){
   const locked=(prop.initialState==='locked'||prop.initialState==='锁定'||prop.storageSlots?.some(s=>s.initialLocked)||!!puzzle)&&!state.unlockedIds.includes(prop.id);
   add('OpenContainer','打开',state.openedIds.includes(prop.id)?'已经打开':locked?'尚未解锁':undefined);

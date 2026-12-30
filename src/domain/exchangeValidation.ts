@@ -253,6 +253,14 @@ export function validateExchangeProject(value: unknown): Project {
       if (o.reveal.initial) pose(o.reveal.initial, "面板A");
       if (o.reveal.target) pose(o.reveal.target, "面板B");
     }
+    if (o.mechanismControl) {
+      if (o.mechanismControl.mode)
+        one(o.mechanismControl.mode, ["press", "step", "pull", "turn"], "机关操作");
+      if (o.mechanismControl.targetAngle !== undefined)
+        num(o.mechanismControl.targetAngle, "转盘目标刻度");
+      if (o.mechanismControl.tolerance !== undefined && num(o.mechanismControl.tolerance, "转盘容差") <= 0)
+        throw Error("转盘容差无效");
+    }
     if (o.reset) {
       one(o.reset.mode, ["once", "toggle", "auto"], "复位");
       if (o.reset.effects) effects(o.reset.effects);

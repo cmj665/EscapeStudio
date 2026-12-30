@@ -89,7 +89,7 @@ export const assets: Asset[] = [
   interaction: ["机关", "线索", "建筑", "建筑组件"].includes(String(category))
     ? "inspect"
     : "none",
-  collision: !["线索", "装饰"].includes(String(category)),
+  collision: !["线索", "装饰"].includes(String(category)) && String(id) !== "pressurePlate",
   puzzleCapable: ["机关", "建筑", "建筑组件"].includes(String(category)),
   description:
     assetPurpose[String(id)] ??
@@ -366,7 +366,7 @@ export function normalizeProject(p: Project): Project {
         ),
         interactive: x.interactive ?? x.explorable,
         pickup: x.pickup ?? false,
-        collision: x.collision ?? true,
+        collision: x.assetId === "pressurePlate" ? false : (x.collision ?? true),
         initialState: x.initialState ?? "默认",
       };
     }),
@@ -549,6 +549,10 @@ export function exampleProject(p: Project): Project {
   const rotary = add(1, "rotary", "隐藏旋转机关", 6, 4);
   rotary.controlsPropId = passage.id;
   rotary.triggerEvent = "开启实验室密道";
+  rotary.mechanismControl = { mode: "turn", targetAngle: 120, tolerance: 12 };
+  const studyPlate = add(0, "pressurePlate", "书房压力板", 3.2, 5.25);
+  studyPlate.collision = false;
+  const studyLever = add(0, "lever", "书房拉杆", 5.6, 4.55);
   add(2, "table", "实验桌", 2, 2);
   add(2, "storageCabinet", "实验储物柜", 6, 2);
   add(2, "labDevice", "实验设备", 4, 4);
@@ -567,6 +571,8 @@ export function exampleProject(p: Project): Project {
     puzzle('档案文字密码',rooms[1].id,fileBox.id,{type:'text',answer:'ORION',ignoreCase:true,trim:true},[{type:'UnlockObject',targetId:fileBox.id}]),
     puzzle('三色按钮顺序',rooms[1].id,buttons[0].id,{type:'sequence',options:buttons.map(x=>({id:x.id,label:x.name})),sequence:buttons.map(x=>x.id),resetOnError:true},[{type:'ActivateMechanism',targetId:rotary.id}]),
     puzzle('实验室密道机关',rooms[1].id,rotary.id,{type:'mechanism',mode:'ALL',mechanismIds:[rotary.id,buttons[2].id]},[{type:'RevealObject',targetId:passage.id},{type:'UnlockPassage',targetId:passage.id},{type:'UnlockRoom',targetId:rooms[2].id}]),
+    puzzle('书房压力板',rooms[0].id,studyPlate.id,{type:'mechanism',mode:'ALL',mechanismIds:[studyPlate.id],repeatable:true},[{type:'ShowMessage',message:'压力板已经触发'}]),
+    puzzle('书房拉杆',rooms[0].id,studyLever.id,{type:'mechanism',mode:'ALL',mechanismIds:[studyLever.id],repeatable:true},[{type:'ShowMessage',message:'拉杆已经拉到底'}]),
     puzzle('实验记录组合',rooms[2].id,chest.id,{type:'items',itemIds:[finalItem.id,chip.id],consume:true},[{type:'AdvanceStory',targetId:chapters[3].id},{type:'CompleteGame'}]),
   ];
   const node=(type:FlowNode['type'],entityId:string|undefined,i:number,gate:FlowNode['gate']='ALL'):FlowNode=>({id:uid(),projectId:p.id,type,entityId,position:{x:type==='explore'?100:type==='puzzle'?420:type==='end'?930:50,y:80+(type==='explore'?i-1:type==='puzzle'?i-3:0)*145},gate});
