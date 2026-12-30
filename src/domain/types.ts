@@ -61,6 +61,10 @@ export interface Prop {
   explorable: boolean;
   clueText: string;
   clueImage?: string;
+  /** Hidden writing revealed by flipping the clue during close-up inspection. */
+  clueBackText?: string;
+  /** Hidden writing revealed by opening an inner layer such as a diary fold. */
+  clueInnerText?: string;
   /** Visible rectangle in source pixels for a clue taken from a larger page. */
   clueFrame?: { left: number; top: number; width: number; height: number; sourceWidth: number };
   grantedItemIds: Id[];

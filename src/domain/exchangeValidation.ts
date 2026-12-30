@@ -221,6 +221,8 @@ export function validateExchangeProject(value: unknown): Project {
     );
     for (const k of ["description", "clueText"] as const) str(o[k], k);
     if (o.clueImage !== undefined) str(o.clueImage, "线索图片");
+    if (o.clueBackText !== undefined) str(o.clueBackText, "背面内容");
+    if (o.clueInnerText !== undefined) str(o.clueInnerText, "夹层内容");
     if (o.clueFrame) {
       const {left, top, width, height, sourceWidth} = o.clueFrame;
       if (!o.clueImage || ![left, top, width, height, sourceWidth].every(Number.isSafeInteger)

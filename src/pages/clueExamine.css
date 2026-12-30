@@ -1,0 +1,85 @@
+.clue-examine {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: #100e16f2;
+  color: #f0e9f5;
+}
+.clue-examine-bar,
+.clue-examine-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: #211f2acc;
+  border-bottom: 1px solid #ffffff22;
+}
+.clue-examine-tools {
+  border-bottom: 0;
+  border-top: 1px solid #ffffff22;
+  flex-wrap: wrap;
+}
+.clue-examine-bar h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.clue-examine-bar p,
+.clue-examine-tools span {
+  margin: 0;
+  color: #c7bbd2;
+}
+.clue-examine-bar .ant-btn:last-child {
+  margin-left: auto;
+}
+.clue-examine-stage {
+  position: relative;
+  min-height: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.clue-examine-stage:active {
+  cursor: grabbing;
+}
+.clue-examine-canvas,
+.clue-examine-fallback {
+  width: 100%;
+  height: 100%;
+}
+.clue-examine-fallback {
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+}
+.clue-examine-card {
+  width: min(280px, 62vw);
+  min-height: 340px;
+  padding: 28px 24px;
+  border-radius: 8px;
+  background: #efe4c8;
+  color: #2c261c;
+  box-shadow: 0 24px 60px #0008;
+  transform-style: preserve-3d;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.clue-examine-readout {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 16px;
+  max-width: 520px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff33;
+  border-radius: 10px;
+  background: #211f2add;
+}
+.clue-examine-readout strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.clue-examine-readout .play-clue {
+  margin: 0;
+  font-size: 16px;
+}

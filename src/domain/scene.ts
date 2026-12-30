@@ -442,6 +442,8 @@ export function exampleProject(p: Project): Project {
   diary.parentId = desk.id;
   diary.placementType = "surface";
   diary.transform.position = { x: 0, y: desk.bounds.height, z: 0 };
+  diary.clueBackText = "背面写着：后两位数字藏在挂画后面。";
+  diary.clueInnerText = "夹层便条：先读正面，再核对挂画上的数字。";
   const studyCabinet = makeProp(
     rooms[0].id,
     assets.find((a) => a.id === "storageCabinet")!,
