@@ -388,6 +388,7 @@ export function exampleProject(p: Project): Project {
   }));
   // Keep the laboratory entrance lane clear of the table placed near its center.
   rooms[2].spawn.x=.7;
+  rooms[1].ambienceLight = 0.78;
   const chapters = [
     "序章：神秘来信",
     "第一幕：侦探书房",

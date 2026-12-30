@@ -16,3 +16,8 @@
   display: grid;
   gap: 8px;
 }
+.play-feedback{position:absolute;inset:0;z-index:3;pointer-events:none;animation:play-feedback-fade .7s ease-out forwards}
+.play-feedback-fail{background:radial-gradient(circle at 50% 50%,transparent 35%,#8a243866 100%)}
+.play-feedback-unlock,.play-feedback-success{background:radial-gradient(circle at 50% 40%,#f2d89b33,transparent 55%)}
+.play-feedback-open,.play-feedback-mechanism,.play-feedback-pickup{background:radial-gradient(circle at 50% 50%,#b798ec22,transparent 60%)}
+@keyframes play-feedback-fade{from{opacity:1}to{opacity:0}}

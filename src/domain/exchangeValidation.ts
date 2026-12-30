@@ -205,6 +205,8 @@ export function validateExchangeProject(value: unknown): Project {
     bounds(r, "房间");
     vector(r.spawn, "出生点", ["x", "y", "z", "yaw"]);
     if (r.origin) vector(r.origin, "房间原点", ["x", "z"]);
+    if (r.ambienceLight !== undefined && (num(r.ambienceLight, "环境光") < 0.35 || r.ambienceLight > 1.7))
+      throw Error("环境光无效");
   }
   for (const o of typed.props) {
     str(o.name, "对象名称");

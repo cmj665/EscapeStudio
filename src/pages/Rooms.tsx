@@ -2170,6 +2170,7 @@ export function Rooms({initialView='2d'}:{initialView?:'2d'|'3d'}) {
                   />
                 </label>
                 <label>墙体厚度（米）<InputNumber aria-label="墙体厚度" min={0.08} max={0.6} step={0.02} value={room.wallThickness??0.2} onChange={value=>updateRoom({wallThickness:value??0.2})} style={{width:'100%'}}/></label>
+                <label>环境光<InputNumber aria-label="房间环境光" min={0.35} max={1.7} step={0.05} value={room.ambienceLight??1} onChange={value=>updateRoom({ambienceLight:value??1})} style={{width:'100%'}}/></label>
                 <label>
                   所属章节
                   <Select

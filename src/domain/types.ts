@@ -39,6 +39,8 @@ export interface Room {
   roomType?: string;
   wallMaterialId?: string;
   wallThickness?: number;
+  /** Base player-view light multiplier for this room. */
+  ambienceLight?: number;
   chapterId?: Id;
   origin?: { x: number; z: number };
 }
