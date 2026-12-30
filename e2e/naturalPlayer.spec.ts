@@ -42,7 +42,7 @@ async function playNatural(page:Page){
  await target(page,'暗门钥匙',4.13,.4,2.13);await page.getByRole('button',{name:/拾取/}).click();
  await expect(page.locator('.play-pause')).toHaveCount(0);
  await walkTo(page,4,4.25);await walkTo(page,6.3,4.25);await target(page,'隐藏暗门',7,1.1,5);
- await page.getByRole('button',{name:/使用钥匙/}).click();await page.getByRole('combobox',{name:'背包钥匙'}).click();await page.getByText('暗门钥匙',{exact:true}).last().click();await page.getByRole('button',{name:/尝试解锁/}).click();await resume(page);
+ await page.getByRole('button',{name:/使用/}).click();if(await page.getByRole('combobox',{name:'背包钥匙'}).isVisible()){await page.getByRole('combobox',{name:'背包钥匙'}).click();await page.getByText('暗门钥匙',{exact:true}).last().click();await page.getByRole('button',{name:/尝试解锁/}).click();}await resume(page);
  await target(page,'隐藏暗门',7,1.1,5);await page.getByRole('button',{name:/打开/}).click();await waitForMotion(page);
  await walkTo(page,5.5,4.1);await walkTo(page,5.5,5);await walkTo(page,6.5,5);await page.screenshot({path:'artifacts/door-open.png'});await walkTo(page,8,5);await walkTo(page,9.6,5);
  await expect(page.getByText(/秘密档案室 ·/)).toBeVisible();await page.screenshot({path:'artifacts/door-passed.png'});

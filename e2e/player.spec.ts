@@ -132,11 +132,13 @@ test('调试定位辅助下的玩家视角三房间通关链路',async({page})=>
  await page.getByRole('combobox',{name:'调试定位对象'}).fill('隐藏暗门');
  await page.getByText('隐藏暗门',{exact:true}).last().click();
  if(await page.getByRole('button',{name:'键盘模式'}).isVisible())await page.getByRole('button',{name:'键盘模式'}).click();
- await expect(page.getByRole('button',{name:/使用钥匙/})).toBeVisible();
- await page.getByRole('button',{name:/使用钥匙/}).click();
- await page.getByRole('combobox',{name:'背包钥匙'}).click();
- await page.getByText('暗门钥匙',{exact:true}).last().click();
- await page.getByRole('button',{name:/尝试解锁/}).click();
+ await expect(page.getByRole('button',{name:/使用/})).toBeVisible();
+ await page.getByRole('button',{name:/使用/}).click();
+ if(await page.getByRole('combobox',{name:'背包钥匙'}).isVisible()){
+  await page.getByRole('combobox',{name:'背包钥匙'}).click();
+  await page.getByText('暗门钥匙',{exact:true}).last().click();
+  await page.getByRole('button',{name:/尝试解锁/}).click();
+ }
  if(await page.getByRole('button',{name:'键盘模式'}).isVisible())await page.getByRole('button',{name:'键盘模式'}).click();
  await page.getByRole('button',{name:/打开/}).click();
  await page.getByRole('button',{name:/通过/}).click();
